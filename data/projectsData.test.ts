@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import projectsData, { ORB_KEYS } from './projectsData.ts'
 
 test('every project has short EN/KO one-liners and a known orb', () => {
-  assert.equal(projectsData.length, 10)
+  assert.equal(projectsData.length, 11)
   const orbs = new Set<string>()
   for (const p of projectsData) {
     assert.ok(
@@ -18,5 +18,5 @@ test('every project has short EN/KO one-liners and a known orb', () => {
     assert.ok((ORB_KEYS as readonly string[]).includes(p.orb), `${p.slug}: unknown orb ${p.orb}`)
     orbs.add(p.orb)
   }
-  assert.equal(orbs.size, 10, 'each project has its own orb')
+  assert.equal(orbs.size, 11, 'each project has its own orb')
 })

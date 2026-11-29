@@ -9,6 +9,7 @@ export const ORB_KEYS = [
   'gukbap',
   'tracker',
   'sontab',
+  'animal',
 ] as const
 export type OrbKey = (typeof ORB_KEYS)[number]
 
@@ -147,6 +148,23 @@ const projectsData: Project[] = [
     aiTools: ['Augment Code + GPT-5/5.1 (Conversational Iteration, Oct 2025)'],
     demo: 'https://phaser3-fish-tank.vercel.app/',
     imgSrc: '/static/projects/phaser3-fish-tank.jpg',
+    featured: true,
+  },
+  {
+    title: 'Sit and Solve',
+    slug: 'sit-and-solve',
+    kind: 'Puzzle Game',
+    kindKo: '퍼즐 게임',
+    description:
+      'A cozy logic puzzle for Android, published on Google Play as 동물쏙쏙. Read the clue cards and seat each animal on the right tile: the duck wants blue ground, the fox sits just left of the duck, the hedgehog needs empty tiles around it. Every new animal brings a new rule, across 100 levels that grow from 4×4 to 6×6 grids.',
+    descriptionKo:
+      "구글 플레이에 '동물쏙쏙'이라는 이름으로 출시한 안드로이드 논리 퍼즐 게임입니다. 단서 카드를 읽고 동물마다 맞는 칸에 앉혀 줍니다. 오리는 파랑 땅에, 여우는 오리 바로 왼쪽에, 고슴도치는 주변 칸을 비워 둬야 하는 식입니다. 새 동물이 올 때마다 규칙이 하나씩 늘어나고, 4×4부터 6×6까지 100개 레벨로 이어집니다.",
+    summary: 'A cozy logic puzzle: read the clue cards and seat every animal on the right tile.',
+    summaryKo: '단서 카드를 읽고 동물마다 맞는 자리에 앉히는 논리 퍼즐 게임입니다.',
+    orb: 'animal',
+    category: 'game',
+    demo: 'https://play.google.com/store/apps/details?id=com.byulbyultech.sitandsolve',
+    imgSrc: '/static/projects/sit-and-solve.webp',
     featured: true,
   },
   {
