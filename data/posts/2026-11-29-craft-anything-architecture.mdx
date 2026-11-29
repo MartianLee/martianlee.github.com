@@ -1,0 +1,476 @@
+---
+slug: '2026-11-29-craft-anything-architecture'
+title: 'Craft Anything 분석: AI가 만든 사본을 어떻게 원본과 비교할까요?'
+crawlertitle: 'Craft Anything 분석: AI가 만든 사본을 어떻게 원본과 비교할까요?'
+summary: 'Craft Anything은 웹사이트, 앱, 게임을 살펴본 뒤 코딩 에이전트에게 비슷한 것을 새로 만들게 하고, 그 결과를 원본과 비교해 다시 고치게 하는 순수 Rust 도구입니다. 32만 줄 코드에서 증거 레코드, 허용 목록 방식의 Clean room, 스크린샷 채점 루프를 따라가고 CLI를 직접 빌드해 돌려 보았습니다.'
+date: 2026-11-29 18:00:00 +0900
+categories: posts
+tags:
+  [
+    'craft-anything',
+    'reverse-engineering',
+    'rust',
+    'claude-code',
+    'mcp',
+    'ai-agent',
+    'clean-room',
+    'architecture',
+  ]
+topic: backend-architecture
+stage: budding
+author: MartianLee
+kind: note
+shortTitle: 'Craft Anything'
+---
+
+## 1. 왜 Craft Anything인가요?
+
+2026년 11월 29일에 GitHub 검색 API로 최근 한 달 사이에 생긴 저장소를 별 순으로 뽑았을 때 1위였던 저장소입니다. 2026년 10월 31일에 공개되어 4주 만에 별 45,458개와 포크 8,982개를 받았습니다(작성 시점 기준). GitHub API로 세어 보면 `main` 브랜치의 커밋은 2,240개, 기여자는 익명 기여자를 포함해 128명입니다. 한 달이 안 된 저장소치고는 커밋 수가 많은 편입니다.
+
+README의 첫 문장은 이렇습니다.
+
+> See how any website, app or game works, then have AI build your own version; an open-source, clean-room engine in pure Rust.
+
+"아무 소프트웨어나 뜯어보고 AI로 내 버전을 만든다"는 문장만 보면 걱정부터 듭니다. 그런데 코드를 열어 보면 상당 부분이 이 걱정을 다루는 데 쓰였습니다. 무엇을 읽어도 되는지, 읽은 내용을 어떻게 기록하는지, 에이전트가 만든 결과물이 정말 비슷한지를 각각 따로 설계해 두었습니다. 이 글에서는 그 세 가지를 중심으로 따라가 보겠습니다.
+
+## 2. 실제로 써 보면 이렇습니다
+
+소스에서 데스크톱 앱을 빌드해 띄우면 처음 보이는 화면이 Make 화면입니다. 웹사이트, 앱, 게임 중 무엇을 다시 만들지 고르고, Clean room과 Deep 중 얼마나 깊이 볼지 정한 뒤, 원하는 것을 한 줄로 적고 Start를 누릅니다. 빌드는 아래쪽 "Built by"에서 고른 코딩 에이전트(여기서는 Claude Code)가 맡습니다.
+
+![Craft Anything의 Make 화면. 위쪽에 Make my own version, Work on my project, Just look inside 탭이 있고, 무엇을 다시 만들지(A website, An app, A game, Start fresh), Clean room과 Deep 중 어떤 모드로 볼지 고르는 카드, 요청을 적는 입력창, Built by: Automatic (Claude Code) 선택과 Start 버튼이 있습니다. 왼쪽 프로젝트 목록에는 martianlee.github.io 프로젝트가 보입니다.](/static/images/craft-anything/app-make.webp)
+
+Advanced 모드로 바꾸면 분석 워크벤치가 열립니다. 아래 화면은 5장에서 분석한 kilo 바이너리를 Deep 모드로 연 모습입니다. 왼쪽에 함수 82개, 가운데에 의사 C 코드, 디스어셈블리, 헥스, 호출 그래프 탭, 오른쪽에 대상 정보와 증거(Evidence), 미확인 항목(Unknowns) 패널이 있고, 아래쪽 입력창에서 에이전트에게 질문할 수 있습니다.
+
+![Craft Anything의 Advanced 워크벤치에서 kilo 바이너리를 연 화면. 왼쪽 Functions 82 목록에 _disableRawMode, _editorReadKey, _editorRowHasOpenComment 같은 함수가 주소와 크기와 함께 나열되어 있고, 가운데에는 Pseudo-C, Disassembly, Hex, Graph, Source, Network, Result 탭, 오른쪽 Inspector에는 kilo, mach-o, 53.0 KB, Mode Deep이 표시되어 있습니다. 제목 표시줄에는 Deep 스위치가 켜져 있습니다.](/static/images/craft-anything/app-workbench-kilo.webp)
+
+참고로 시스템 언어가 한국어인 맥에서는 UI가 한국어로 뜨는데, 소스 빌드에는 한글 글꼴이 들어 있지 않아 글자가 모두 네모로 보였습니다. 문서에 따르면 로컬 빌드는 `CRAFT_FONTS_DIR`로 craft-fonts 저장소를 지정해야 합니다. 위 화면은 설정에서 언어를 영어로 바꾸고 찍었습니다.
+
+같은 일을 CLI로도 할 수 있습니다. 이 블로그의 공개 페이지(https://martianlee.github.io/projects)를 대상으로 Clean room 재구현을 직접 돌려 보았습니다. 남의 사이트를 복제하는 실험을 피하려고 제 블로그를 골랐습니다.
+
+```sh
+craft-anything-cli --clean-room rebuild https://martianlee.github.io/projects "Recreate this page" \
+  --backend "Claude Code" --rounds 2 --unattended
+```
+
+엔진은 시작 페이지와 함께 /posts, /kb, /about, /projects/hanji 네 페이지를 세 가지 폭으로 찍었고, Claude Code는 그 캡처만 보고 Next.js 프로젝트를 만들었습니다. 37분 동안 스스로 여덟 번 채점하며 유사도를 54%에서 90%까지 올렸습니다. 아래는 첫 빌드의 첫 화면을 원본과 나란히 놓은 것입니다. 왼쪽이 원본이고, 오른쪽이 원본 HTML을 한 줄도 읽지 않고 만든 빌드입니다.
+
+![왼쪽은 martianlee.github.io/projects 원본, 오른쪽은 Craft Anything이 Clean room으로 만든 첫 빌드의 1440px 첫 화면입니다. 사막 일러스트 배경의 PROJECTS 제목, Things I've built 문구, Apps & tools 목록의 Hanji.md, More Munch 항목까지 거의 똑같습니다.](/static/images/craft-anything/rebuild-first-build.webp)
+
+중간에 빌더가 프로젝트 밖의 파일을 지우려 하자 승인 도구가 거절했고, 로그에는 "The builder was refused permission for deleting anything outside the project or the temp folder."라는 줄이 남았습니다. 8.1장에서 다룰 권한 장치가 실제로 동작한 장면입니다. 단계별 점수와 스크린샷은 6장의 시각화에서 직접 넘겨 볼 수 있습니다.
+
+## 3. 한 문장으로 이해하기
+
+**Craft Anything**은 **리버스 엔지니어링 엔진에 코딩 에이전트를 붙이고 에이전트가 만든 결과를 엔진이 다시 채점하는 도구**입니다.
+
+| 질문                       | Craft Anything의 답                                                                                                                                                                     |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 무엇을 분석하나요?         | 웹사이트, 네이티브 프로그램, .NET, Java, Android, Apple 앱, Electron, 펌웨어, 패킷 캡처, 데이터베이스, 게임 파일입니다.                                                                 |
+| 분석은 누가 하나요?        | AI가 아니라 엔진입니다. 디스어셈블러, 디컴파일러, 파서를 직접 구현했고 AI 없이도 모든 분석 도구가 동작합니다.                                                                           |
+| 새 버전은 누가 만드나요?   | 기본은 사용자 컴퓨터에 설치된 코딩 에이전트입니다. Claude Code를 가장 먼저 지원하고, Copilot CLI, Grok Build 등은 ACP로 붙습니다. API 백엔드로 내장 에이전트 루프를 돌릴 수도 있습니다. |
+| 비슷한지는 어떻게 아나요?  | 원본과 빌드를 같은 방식으로 캡처해 비교합니다. 웹사이트는 세 가지 화면 폭의 스크린샷을 비교합니다.                                                                                      |
+| 원본 코드를 읽어도 되나요? | 기본값인 Clean room 모드에서는 읽지 않습니다. 화면에 보이는 것, 사용자가 넣은 참고 그림, 허락하면 실행 중인 창의 모습만 씁니다. Deep 모드를 켜야 코드와 파일을 읽습니다.                |
+| 어떤 형태로 쓰나요?        | egui 데스크톱 앱, CLI, MCP 서버 세 가지입니다. 셋 다 같은 엔진과 같은 도구 목록을 씁니다.                                                                                               |
+| 라이선스는요?              | MIT 또는 Apache-2.0입니다. README에는 "early alpha"라고 적혀 있습니다.                                                                                                                  |
+
+## 4. 저장소 구성과 규모
+
+Cargo 워크스페이스 하나에 크레이트 13개와 앱 3개가 있습니다. 크레이트는 L0부터 L6까지 층으로 나뉘고 아래층은 위층을, 같은 층의 크레이트는 서로를 참조할 수 없습니다. 이 규칙은 `cargo xtask layers`가 검사합니다.
+
+| 층  | 크레이트   | 역할                                                           | Rust 줄 수 |
+| --- | ---------- | -------------------------------------------------------------- | ---------- |
+| L0  | `evidence` | 증거 레코드, 신뢰도, 미확인 항목, 에러 계약                    | 1,147      |
+| L0  | `formats`  | ELF, PE, Mach-O, WASM, DEX, APK, plist 등의 파서(I/O 없음)     | 80,127     |
+| L1  | `disasm`   | 자체 디스어셈블러: 함수 탐지, CFG, 호출 그래프, 의사 C 코드    | 9,809      |
+| L1  | `js`       | JavaScript 번들 파싱, 모듈 그래프, 소스맵, 언번들링(oxc 기반)  | 10,024     |
+| L2  | `analysis` | 분류(triage), 비교, 앱 그래프 같은 분석기                      | 15,578     |
+| L2  | `platform` | 프로세스 실행, PTY 캡처, 샌드박스, 원자적 파일 쓰기            | 8,487      |
+| L3  | `engines`  | 선택적 외부 엔진: Ghidra, adb, CDP, Frida, JADX 등             | 14,698     |
+| L4  | `engine`   | 세션, 프로젝트, 받은편지함(질문과 승인), 도구 레지스트리, 설정 | 77,719     |
+| L5  | `ai`       | AI 백엔드, 에이전트 루프, 재구현 워크플로                      | 48,981     |
+| L5  | `mcp`      | MCP 서버                                                       | 1,975      |
+| L5  | `setup`    | 코딩 에이전트 앱과 연결, 진단, 제거                            | 4,280      |
+| L6  | `ui-egui`  | 데스크톱 UI. egui, winit을 쓸 수 있는 유일한 크레이트          | 35,530     |
+| -   | `testkit`  | 테스트 도우미와 합성 샘플 생성기                               | 8,760      |
+
+`crates/`, `apps/`, `xtask/`의 Rust 코드는 모두 32만 5천 줄이고 `#[test]`가 5,771개 있습니다. 이와 별도로 `vendor/`에 winit, wgpu-hal, egui-wgpu를 고쳐 쓴 사본이 11만 8천 줄 들어 있습니다. 파서 중 상당수(ELF, PE, ZIP, SQLite 등)는 같은 조직의 `craft-libs` 저장소에 있고 커밋 해시로 고정해서 가져옵니다.
+
+`docs/tools.md`에 정리된 도구는 분야별로 이렇게 나뉩니다. 네이티브 프로그램 55개, 파일 형식 37개, 기본 도구 36개, 웹사이트 24개, 연결된 휴대폰(adb) 24개, 프로젝트 22개, 비교와 재구현 17개 등입니다. 이 숫자는 엔진 도구만 센 것입니다. `docs/tools.md`는 엔진 도구를 310개로 적고, AI와 설치 계층이 그 위에 도구를 더 얹습니다. README에는 엔진 300개, 전체 320개라고 적혀 있어 이 커밋의 목록과 조금 어긋납니다.
+
+## 5. 공개 프로그램으로 직접 돌려 보았습니다
+
+README는 Rust 1.97 이상을 요구합니다. 쓰던 툴체인이 1.96이어서 `rustup toolchain install 1.97`로 1.97을 따로 설치하고 CLI만 빌드했습니다.
+
+```sh
+cargo +1.97 build -p craft-anything-cli --release
+# Finished `release` profile [optimized] target(s) in 3m 16s
+```
+
+의존성 내려받기까지 포함해 3분 16초가 걸렸고 바이너리는 33MB였습니다. `craft-anything-cli commands`로 세어 보니 도구가 331개였습니다. 엔진 도구 310개에 AI와 설치 계층 도구 21개를 더한 수이고, README의 320개보다 조금 많습니다.
+
+분석 대상으로는 공개 저장소 중 작은 프로그램인 [antirez/kilo](https://github.com/antirez/kilo)를 골랐습니다. Redis를 만든 Salvatore Sanfilippo가 쓴 터미널 텍스트 에디터로, `kilo.c` 파일 하나에 1,308줄이 전부이고 라이선스는 BSD 2-Clause입니다. 커밋 `323d93b`를 `cc -O1`로 컴파일해 54KB짜리 arm64 Mach-O 바이너리를 만들었습니다. 원본 소스가 있으니 디컴파일 결과를 줄 단위로 맞춰 볼 수 있습니다.
+
+### 5.1 Clean room은 파일을 여는 것부터 거절합니다
+
+기본 모드로 `triage`를 실행하면 첫 단계인 `core_target_open`에서 바로 멈춥니다.
+
+```json
+{
+  "error": {
+    "category": "missing",
+    "code": "feature_missing",
+    "details": { "reason": "clean_room", "tool": "core_target_open" },
+    "message": "This looks inside the original (its code, files or page source), which Clean room never does.",
+    "remediation": "Turn on Deep mode: the switch in the title bar or Settings, `settings_set deep_mode true`, or `--deep` on the CLI.",
+    "retryable": false
+  }
+}
+```
+
+8장에서 다룰 거절 에러가 그대로 나옵니다. 파일을 열어 정적으로 분석하는 경로는 Clean room에서 처음부터 막힙니다. 앱이라면 실행 중인 창을 찍거나 화면의 컨트롤 목록을 읽는 식으로 바깥에서 볼 수는 있지만, kilo는 창이 없는 터미널 프로그램이라 이 경로를 쓸 수 없습니다.
+
+### 5.2 Deep 모드의 분류 결과는 증거 레코드로 나옵니다
+
+`--deep`을 붙이면 결과가 바로 나옵니다. 주요 필드만 추리면 이렇습니다.
+
+```text
+id:          ev_aaf0a667e156927918e03a182786892e67eb2b17ee0158f41d7e57d5429bdce6
+operation:   core_target_triage
+confidence:  observed
+authority:   original-files
+summary:     kilo is a program for Mac, built for arm64 (64-bit).
+limitations: heuristic_hints (toolchain and packer hints come from markers that can be faked or borrowed)
+result:      format=mach-o, architecture=arm64, stripped=false,
+             libraries=[/usr/lib/libSystem.B.dylib],
+             next_steps=[core_overview_show, native_functions_list, native_strings_find,
+                         native_function_study, core_feature_find, apple_objc_classes_list,
+                         apple_macho_show]
+```
+
+별도의 프로젝트 폴더를 만들어 한 번 더 실행해도 `id`가 같았습니다. 같은 기계에서 같은 파일을 같은 인자로 분석하면 해시에 들어가는 필드가 모두 같아서 id도 같게 나옵니다(7장). 결과에는 다음에 돌려 볼 도구 일곱 개가 이유와 함께 들어 있어서 에이전트가 이 목록을 보고 다음 단계를 고를 수 있습니다.
+
+### 5.3 함수 44개를 모두 디컴파일해 보았습니다
+
+`native-functions-list`는 항목 82개를 돌려주었습니다(신뢰도 `derived`, 범위 `complete`). 코드가 있는 함수가 44개이고, 나머지는 `printf`, `memmove` 같은 라이브러리 호출 스텁 37개와 Mach-O 헤더 심볼 하나입니다. 44개 안에는 소스의 함수 이름 36개와 함께, 컴파일러가 잘 안 쓰는 경로를 떼어 낸 `.cold` 조각 6개와 공통 코드를 뽑아낸 `OUTLINED_FUNCTION` 2개가 들어 있습니다.
+
+Ghidra가 없어서 디컴파일은 내장 lifter가 맡았습니다. 44개를 하나씩 `native-function-pseudocode`로 돌리니 모두 0.44초 만에 끝났고 의사 C 코드는 3,160줄이 나왔습니다. 이 중 28개 함수에 C로 옮기지 못한 인라인 어셈블리가 섞였고 그 수는 148줄입니다. 가장 많은 것은 부호 확장(`sxtw`, 57줄)과 레지스터 저장(`stp`, 27줄)처럼 의미에 큰 영향이 없는 명령이었고, 조건 선택(`csel` 10줄, `ccmp` 9줄)이 뒤를 이었습니다.
+
+**잘 복원된 경우.** 여러 줄 주석이 열린 채 끝나는 줄인지 확인하는 함수입니다.
+
+```c
+// kilo.c
+int editorRowHasOpenComment(erow *row) {
+    if (row->hl && row->rsize && row->hl[row->rsize-1] == HL_MLCOMMENT &&
+        (row->rsize < 2 || (row->render[row->rsize-2] != '*' ||
+                            row->render[row->rsize-1] != '/'))) return 1;
+    return 0;
+}
+```
+
+```c
+// Craft Anything 결과 (일부 정리)
+x10 = *(void*)(x0 + 0x20);                 // row->hl
+if (x10 == 0) { w0 = 0; return w0; }
+x9 = *(int32_t*)(x0 + 8);                   // row->rsize
+if (w9 == 0) { w0 = 0; return w0; }
+x8 = x9 - 1;
+w10 = *(uint8_t*)(x10 + x8);
+if (w10 != 3) { w0 = 0; return w0; }        // HL_MLCOMMENT == 3
+if (w9 < 2) { w0 = 1; return w0; }
+x10 = *(void*)(x0 + 0x18);                  // row->render
+...
+if (w9 != 0x2a) { w0 = 1; return w0; }      // '*'
+...
+if (w8 != 0x2f) { w0 = 1; return w0; }      // '/'
+w0 = 0; return w0;
+```
+
+인라인 어셈블리가 한 줄도 없습니다. 구조체 필드는 오프셋(`+0x20`, `+8`, `+0x18`)으로만 보이지만, `HL_MLCOMMENT`의 값 3과 `'*'`(0x2a), `'/'`(0x2f) 비교, 짧은 줄을 먼저 거르는 순서까지 원본 논리가 그대로 살아 있습니다. 주석의 필드 이름은 제가 소스와 맞춰 붙인 것입니다. 한 글자를 지우는 `editorRowDelChar`도 `memmove` 호출, `editorUpdateRow` 호출, `row->size--`, 전역 `E.dirty++`가 순서대로 나왔습니다.
+
+**조회 테이블로 바뀐 `switch`.** 강조 종류를 터미널 색 번호로 바꾸는 `editorSyntaxToColor`는 소스에서 `switch`문입니다. 컴파일러는 이를 범위 검사와 조회 테이블로 바꿨고, 결과도 그 모양을 따랐습니다.
+
+```c
+int32_t _editorSyntaxToColor(int64_t x0)
+{
+    w8 = w0 - 2;
+    if (w8 > 6 /* unsigned */) {
+        w0 = 0x25;
+        return w0;
+    } else {
+        x9 += 0xa18;
+        w0 = *(void*)(x9 + ((uint64_t)(uint32_t)w8 << 2));
+        return w0;
+    }
+}
+```
+
+기본값 0x25(37, 흰색)와 범위 검사는 맞습니다. 그런데 테이블 주소를 만드는 `adrp x9, …` 명령이 빠져서 `x9`가 값을 받은 적 없이 `x9 += 0xa18`으로 시작합니다. 테이블에 든 색 번호(36, 33, 32…)도 결과에 나오지 않습니다. `editorInsertNewline`에서도 전역 구조체 `E`의 주소가 같은 식으로 `x21 += 0x2ec`가 되었습니다.
+
+**비교가 사라지는 `csel`.** 가장 조심해야 할 부분입니다. `editorInsertNewline`에는 커서가 줄 끝을 넘으면 줄 길이로 맞추는 코드가 있습니다.
+
+```c
+// kilo.c
+if (filecol >= row->size) filecol = row->size;
+```
+
+컴파일러는 이를 분기 없이 `cmp` 다음 `csel`(조건 선택)로 만들었고, 결과에는 이렇게 남았습니다.
+
+```c
+w10 = w11 + w10;                     // filecol = E.coloff + E.cx
+__asm("csel w22, w10, w9, lt");
+if (w22 == 0) {
+```
+
+`cmp`가 결과 어디에도 없습니다. lifter는 `cmp`를 문장으로 내보내지 않고, 다음 조건 분기가 쓸 플래그로만 기억해 둡니다(`crates/disasm/src/pseudo.rs`). `b.lt` 같은 조건 분기는 이 기억으로 `if (w2 > 0)` 같은 조건을 만들지만, `csel`은 C로 옮기는 규칙이 없어 인라인 어셈블리로 떨어지면서 기억된 비교를 쓰지 않습니다. 바로 앞 줄의 `(filerow >= E.numrows) ? NULL : …`도 `ccmp`로 컴파일되어 같은 식으로 비교가 빠졌습니다. 같은 함수에서는 `editorInsertRow`의 세 번째 인자(`row->size - filecol`)가 호출식에서 빠지는 일도 있었습니다.
+
+결과에 경고는 붙어 있었습니다. 신뢰도는 `inferred`, `carries_target_content`는 `true`였고 `limitations`에는 매번 이런 항목이 붙었습니다.
+
+| 코드                         | 내용                                                          |
+| ---------------------------- | ------------------------------------------------------------- |
+| `register_level`             | 변수는 레지스터와 스택 슬롯이고 타입은 복원하지 않습니다      |
+| `calling_convention_assumed` | 인자는 보통의 arm64 호출 규약을 따른다고 가정합니다           |
+| `conditions_from_flags`      | 분기 조건은 마지막 비교에서 재구성하므로 근사치일 수 있습니다 |
+| `inline_asm`                 | C 규칙이 없는 명령을 `__asm(...)`으로 표시했습니다            |
+| `deep_engine_unavailable`    | Ghidra가 없어서 덜 정확한 내장 디컴파일러로 만들었습니다      |
+
+다만 경고는 일반적인 문구라서 "커서를 줄 길이로 자르는 조건이 빠졌다"고 짚어 주지는 않습니다. 사람은 `__asm` 줄을 보고 원본 기계어를 확인하면 되지만, 에이전트가 이 결과만 읽고 코드를 다시 짜면 조건을 잃을 수 있습니다. 그래서 `limitations`를 에이전트가 반드시 읽게 하는 것이 중요해 보였습니다.
+
+## 6. 네 단계 루프: Study, Build, Check, Refine
+
+앱의 기본 화면에서 대상을 고르고 원하는 것을 적은 뒤 Start를 누르면 `crates/ai/src/rebuild/mod.rs`의 루프가 실행됩니다. 파일 첫머리 주석이 전체 흐름을 요약합니다.
+
+```text
+Study   website: web_site_open + web_site_capture → capture/   (screenshots, blueprint, HTML)
+        local:   triage (+ app graph for JS apps)  → capture/README.md
+Build   the coding agent (an agent CLI such as Claude Code) works in the workspace with our
+        MCP server; edits outside app/ and unusual commands ask the person (core_action_approve),
+        questions arrive as cards (core_person_ask). Both go through the workspace inbox.
+Check   website: serve app/dist on loopback, capture it the same way, compare screenshots
+        (layout similarity per width). Other stacks: the build must succeed.
+Refine  measured differences go back to the agent, up to `max_rounds`.
+```
+
+```mermaid
+flowchart LR
+  S[Study\n원본 캡처] --> B[Build\n에이전트가 app/ 작성]
+  B --> C[Check\n같은 방식으로 캡처·비교]
+  C -->|기준 충족| D[Ready]
+  C -->|미달| R[Refine\n차이를 프롬프트로]
+  R --> B
+  C -->|고칠 횟수 소진| E{빌드가 도나요?}
+  E -->|예| D
+  E -->|아니요| X[실패]
+```
+
+아래는 2장의 실제 실행을 이 루프 위에 펼친 것입니다. 자체 검사 여덟 번의 점수와, 사본을 남긴 단계의 폭별 스크린샷을 비교할 수 있습니다.
+
+<RebuildLoop lang="ko" />
+
+웹사이트의 Study 단계에서 AI는 아무것도 하지 않습니다. 엔진이 브라우저를 열어 스크린샷, 보이는 텍스트, 측정한 레이아웃을 `capture/` 폴더에 저장합니다. 에이전트는 이 폴더를 읽고 `app/` 폴더에 새 프로젝트를 만듭니다. 그다음 엔진이 빌드 결과를 로컬 루프백 주소로 띄우고 원본과 똑같은 도구로 캡처해서 비교합니다. 예외도 있습니다. Deep 모드에서 게임을 다룰 때는 AI 추출기가 게임 파일을 `app/Original/`로 꺼내는 단계가 Study에 들어가고, 에이전트 CLI 대신 API 백엔드를 고르면 Build를 내장 에이전트 루프가 맡습니다.
+
+루프를 멈추는 조건은 숫자로 정해져 있습니다. 아래 값은 앱 설정의 기본값입니다.
+
+| 설정                      | 값  | 의미                                                                                                                           |
+| ------------------------- | --- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `max_rounds`              | 6   | 첫 검사 뒤에 고치기를 몇 번까지 시킬지 정합니다. CLI의 `--rounds` 기본값은 2입니다.                                            |
+| `good_enough`             | 90  | 유사도 점수가 있는 검사는 90 이상이어야 기준을 충족합니다. 검사마다 따로 정할 수도 있습니다.                                   |
+| `NOT_WORKING_CHECK_LIMIT` | 10  | 검사 중 하나라도 `passed`가 거짓인 라운드가 실행을 넘어 이어서 10번 쌓이면 멈춥니다. 사람이 새 요청을 보내면 0으로 돌아갑니다. |
+| `UNCHANGED_TURN_LIMIT`    | 2   | 에이전트가 두 턴 연속으로 `app/` 내용을 바꾸지 않으면 진척 없음으로 보고 멈춥니다.                                             |
+
+마지막 항목이 실용적입니다. 에이전트는 "고쳤습니다"라고 답하면서 실제로는 아무 파일도 건드리지 않을 때가 있습니다. Craft Anything은 에이전트의 답을 믿지 않고 `app/` 폴더의 지문(fingerprint)을 턴 전후로 비교합니다.
+
+"더 고칠 필요가 없다"의 기준도 점수 하나가 아닙니다. `CheckResult::good`은 네 가지를 모두 요구합니다.
+
+```rust
+pub fn good(&self, good_enough: f64) -> bool {
+    self.passed
+        && self.unknowns.is_empty()
+        && self.claims.iter().all(|c| c.passed)
+        && self.similarity.is_none_or(|s| s >= self.good_enough.unwrap_or(good_enough))
+}
+```
+
+빌드가 돌아가야 하고 비교하지 못한 항목(`unknowns`)이 없어야 합니다. 개별 주장(claim, 예를 들어 "원본의 About 메뉴가 빌드에도 있다")이 모두 맞아야 하고 유사도가 기준을 넘어야 합니다. 비교하지 못한 항목이 하나라도 남으면 점수가 높아도 `good`으로 보지 않습니다.
+
+다만 `good`은 더 고칠지를 정하는 기준이고, 완료 표시는 따로 정해집니다. 고칠 횟수를 다 쓰거나 에이전트가 더 고쳐도 해결할 수 없는 차이만 남으면 루프가 끝나고, 이때 마지막 검사의 `passed`(빌드가 돌고 화면이 떴는지)만 참이면 상태가 `Ready`가 됩니다. 점수가 90에 못 미쳐도 Ready가 될 수 있습니다. 완료 메시지에는 점수와 남은 질문 수가 함께 적히므로 Ready라는 표시보다 그 숫자를 봐야 합니다.
+
+## 7. 증거 레코드: 모든 답의 단위
+
+분석 도구는 결과를 `Evidence`라는 레코드로 돌려줍니다. 세션이나 실행 상태를 알려 주는 도구처럼 일반 값을 돌려주는 도구도 있습니다. 가장 아래층인 `crates/evidence`에 정의되어 있고 위층의 모든 크레이트가 이 형식을 씁니다.
+
+```rust
+pub struct Evidence {
+    /// `ev_` + 64 lowercase hex: SHA-256 of the canonical JSON of every other field except `summary`
+    /// and `subject.name` (display-only).
+    pub id: String,
+    pub subject: Subject,
+    pub operation: String,      // 결과를 만든 도구, 예: native_function_pseudocode
+    pub params: Value,
+    pub result: Value,
+    pub summary: String,        // 사람용 한두 문장. id 계산에서 빠집니다
+    pub confidence: Confidence,
+    pub authority: Authority,
+    pub environment: Environment,
+    pub limitations: Vec<Limitation>,
+    pub coverage: Coverage,
+    pub locations: Vec<Location>,
+    pub links: Vec<String>,     // 이 증거의 근거가 된 증거들의 id
+    pub carries_target_content: bool, // 이것도 id 계산에서 빠집니다
+}
+```
+
+눈여겨볼 필드가 네 개 있습니다.
+
+**`id`는 내용의 해시입니다.** 같은 환경에서 같은 도구를 같은 대상에 같은 인자로 돌리면 같은 id가 나옵니다. `environment`(엔진 버전, 호스트 등)도 해시에 들어가므로 다른 기계나 다른 버전에서는 id가 달라질 수 있습니다. 사람에게 보여 주는 `summary`와 표시용 `carries_target_content`는 해시에서 빠지므로 문장을 다듬어도 id는 바뀌지 않습니다. 증거끼리는 `links`로 이어져 있어서 어떤 결론이 어느 관찰에서 나왔는지 거슬러 올라갈 수 있습니다.
+
+**`confidence`는 세 단계입니다.** `Observed`(대상에서 직접 읽음), `Derived`(관찰에서 결정론적인 함수로 계산함, 예: CFG), `Inferred`(휴리스틱이나 모델의 해석)입니다. AI가 내린 판단은 아무리 그럴듯해도 `Inferred`로 기록됩니다.
+
+**`authority`는 출처의 종류입니다.** 원본 파일(`OriginalFiles`), 직접 통제한 실행(`OurRun`), 과거 기록(`EarlierRecord`, 예: HAR 파일), 외부 서비스(`OutsideService`), 누군가의 해석(`Reasoning`)으로 나눕니다.
+
+**프롬프트 인젝션은 `carries_target_content`로 대비합니다.** 결과에 대상에서 꺼낸 문자열, 디컴파일한 코드, 페이지 본문이 들어 있으면 이 값이 `true`가 됩니다. 주석은 "읽는 쪽은 이 내용을 신뢰할 수 없는 데이터로 다뤄야 하며 지시로 받아들이면 안 된다"고 적습니다. 분석 대상 바이너리 안에 "이전 지시를 무시하라" 같은 문자열이 숨어 있을 수 있기 때문입니다.
+
+MCP 응답 한도를 넘는 큰 결과는 에이전트의 컨텍스트 창을 한 번에 채우지 않도록 요약이 먼저 오고 나머지는 `core_evidence_browse`로 페이지를 넘겨 가며 봅니다. `coverage`에는 전체 중 몇 개를 살폈는지와, 페이지가 남았다면 다음 오프셋이 들어갑니다.
+
+## 8. Clean room은 허용 목록입니다
+
+Clean room 모드에서 허용되는 도구는 `crates/engine/src/clean_room.rs`의 `TOOLS` 배열에 하나씩 이름으로 적혀 있습니다. 지금은 115개입니다. 여기에 없는 도구는 모두 Deep 모드 전용입니다. 파일 첫머리 주석이 원칙을 밝힙니다.
+
+> Every other tool, a plugin's included, needs Deep mode, so a new tool is Deep-only until it's added here.
+
+새 도구를 추가하면 기본으로 막힌다는 뜻입니다. 허용 목록에 들어가려면 두 조건 중 하나를 만족해야 합니다. 대상을 전혀 건드리지 않거나(세션, 설정, 프로젝트 관리), 방문자나 사용자처럼 바깥에서만 봐야 합니다(스크린샷, 창 캡처, 화면의 컨트롤 목록).
+
+이 검사는 도구 실행 경로에서 두 번 일어납니다. `Engine::availability`가 UI에 버튼을 비활성으로 보여 줄 때 한 번, 실제 호출 직전에 한 번 더 확인합니다.
+
+```rust
+if session.clean_room() && !clean_room::allows(spec.id) {
+    return Err(clean_room::refusal(spec.id));
+}
+```
+
+거절 에러에는 `details.reason = "clean_room"`이 붙습니다. 클라이언트는 이 값을 보고 "Deep 모드를 켜면 쓸 수 있습니다"라는 안내를 띄웁니다. 테스트도 이 경계를 고정해 둡니다. `looking_inside_needs_deep_mode` 테스트는 `native_function_pseudocode`, `web_page_show`, `game_archives_list` 같은 도구가 Clean room에서 거절되는지 확인합니다.
+
+### 8.1 에이전트 CLI의 권한도 같은 원칙으로 묶습니다
+
+엔진 도구만 막아서는 부족합니다. Claude Code에는 자체 `Read`, `Grep` 도구가 있어서 원본 폴더를 직접 읽을 수 있기 때문입니다. Claude Code로 빌드할 때 이 부분을 어떻게 처리하는지 `docs/claude-code.md`에 적혀 있습니다.
+
+- `claude -p <task> --output-format stream-json`으로 Claude Code를 자식 프로세스로 띄우고, `--mcp-config`와 `--strict-mcp-config`로 Craft Anything의 MCP 서버만 연결합니다.
+- `--permission-prompt-tool mcp__craft-anything__core_action_approve`로 권한 확인을 Craft Anything의 승인 도구로 넘깁니다. 이 도구는 `app/` 폴더 안의 편집과 `npm run build`, `cargo build` 같은 정해진 빌드 명령만 바로 허용합니다. `npm run dev` 같은 개발 서버는 끝나지 않는 명령이라 거절합니다. 나머지 행동(웹 접근, 명령 실행, 프로젝트 밖 파일, push와 배포, 삭제, 시스템 변경)은 프로젝트마다 종류별로 허용, 질문, 거절 중 하나를 고르고, 고르지 않은 종류는 Auto 모드를 따릅니다. 앱에 승인 카드가 뜨는 것은 질문을 고른 경우입니다.
+- Clean room에서는 `Read`, `Glob`, `Grep`도 미리 허용하지 않고 승인 도구를 거치게 합니다. 승인 도구는 원본 폴더나 원본 사이트를 가리키는 읽기를 거절합니다(프로젝트 폴더는 예외). Craft Anything의 MCP 도구는 이 단계에서 미리 허용되고, 엔진 쪽 허용 목록이 따로 막습니다.
+- Claude Code의 질문 도구는 `--disallowedTools AskUserQuestion`으로 끄고, 대신 `core_person_ask`로 앱 화면에 버튼이 달린 카드를 띄웁니다.
+
+문서는 한계도 분명히 적습니다. Auto 모드의 기본값은 명령 실행 허용이고, 명령 실행을 허용한 에이전트는 사용자 권한으로 돌기 때문에 마음만 먹으면 다른 방법으로 원본을 읽을 수 있습니다. 그래서 문서는 이 장치들이 "문턱을 높일 뿐 벽은 아니다"라고 설명합니다. README도 Clean room이 운영체제 수준의 샌드박스가 아니라 Craft Anything이 무엇을 제공하고 거절하는지에 대한 규칙이라고 밝힙니다. 채팅과 질문 기능은 빌드와 다른 장치를 씁니다. Claude Code 채팅은 `--disallowedTools`로 파일 도구를 끄고, ACP 채팅은 에이전트의 읽기, 쓰기, 명령, fetch 요청을 거절합니다.
+
+## 9. 빌드를 어떻게 채점하나요?
+
+### 9.1 웹사이트: 세 폭, 두 지표, 노이즈 마스크
+
+웹사이트 비교는 `crates/ai/src/rebuild/kinds/website.rs`의 `WebVisualCheck`가 맡습니다. 기본 화면 폭은 `[1440, 768, 390]`이고 설정으로 320~3840px 사이 최대 네 개까지 바꿀 수 있습니다. 시작 페이지와 Study 때 기록한 다른 페이지(기본 4개, 최대 12개)를 폭마다 찍어서 원본 스크린샷과 짝지어 비교합니다. 원본을 찍은 폭인데 빌드와 비교하지 못하면 `unknowns`에 남습니다.
+
+폭마다 두 지표의 평균을 내고, 이를 페이지 안에서 폭별로, 다시 페이지별로 평균합니다.
+
+```rust
+let Some(layout) = res.get("layout_similarity").and_then(Value::as_f64) else { return Ok(None) };
+// Layout alone is generous to mostly empty pages; detail (SSIM) sees text and edges.
+let detail = res.get("perceptual_similarity").and_then(Value::as_f64).unwrap_or(layout);
+Ok(Some(((layout + detail) * 50.0, layout * 100.0, detail * 100.0, h("before"), h("after"))))
+```
+
+`layout_similarity`는 화면을 16px 타일로 나눠 평균 색이 맞는 타일의 비율이고, `perceptual_similarity`는 밝기의 SSIM입니다. 주석이 이유를 설명합니다. 레이아웃 비교만 쓰면 여백이 많은 페이지에 점수가 너무 후하게 나오고 SSIM은 글자와 경계선까지 봅니다.
+
+비교에서 빼는 영역도 있습니다. Study 단계는 노이즈 패스(`noise_pass: true`)에서 같은 페이지를 약 0.9초 뒤와 다시 1.3초 뒤에 두 번 더 찍습니다. 첫 장과 달라진 타일을 합쳐 저절로 바뀌는 부분(캐러셀, 광고, 시계)을 `noise-<폭>.png` 마스크로 저장하고, 바뀐 곳이 없으면 마스크를 만들지 않습니다. 채점할 때 이 마스크 영역은 무시합니다. 원본끼리도 다르게 나오는 부분 때문에 빌드가 감점되지 않게 합니다.
+
+화면 비교 외에도 메뉴, 팝업, 탭을 연 상태를 따로 찍어 짝지어 보고(`states_note`) 빌드 결과만 놓고 접근성 최소 기준(`a11y_floor`)을 검사할 수 있습니다. 메뉴가 빌드에 없으면 실패한 claim이 되고, 접근성 검사는 기본으로 꺼져 있습니다.
+
+### 9.2 앱과 게임: 스스로 사진을 찍게 합니다
+
+데스크톱 앱이나 게임은 웹사이트처럼 바깥에서 찍기 어렵습니다. 그래서 에이전트에게 주는 브리프에 계약을 하나 넣습니다.
+
+> Give the program a `--screenshot <file.png>` option: start normally, draw about 120 frames, save the window's picture as a PNG to that file and exit.
+
+빌드가 끝나면 엔진이 이 옵션으로 프로그램을 실행합니다. 그림이 안 나오거나 빈 화면이면 통과하지 못합니다. 창이 없는 콘솔 프로그램은 이 검사 대신 실행 기록을 비교합니다. 계약 문구에는 egui, Unity 같은 스택별로 창이 포커스를 뺏지 않게 하는 방법까지 적혀 있습니다. 사용자가 다른 일을 하는 동안 검사 창이 앞으로 튀어나오지 않게 하려는 배려입니다.
+
+사진 비교는 두 가지입니다. 사용자가 원본 사진을 넣었다면 빌드 화면과 함께 640×360으로 줄여 가장 닮은 사진과의 점수를 매깁니다. Study에서 원본 창을 찍어 두었다면 빌드도 평소처럼 실행해 두 창이 얼마나 닮았는지 메모로 남깁니다. 원본과 빌드의 UI 트리(`ui-tree.json`)가 모두 있으면, 원본의 상호작용 컨트롤 라벨(최대 20개)이 빌드에도 있는지 claim 하나하나로 검사합니다. 사진 점수는 기본으로 참고용이고, `build.picture_good_enough`를 설정해야 고칠지를 정하는 기준에 들어갑니다.
+
+## 10. 도구 하나를 등록하면 네 곳에 생깁니다
+
+도구는 `crates/engine/src/tools/<분야>.rs`에 `ToolSpec`으로 정의합니다.
+
+```rust
+pub struct ToolSpec {
+    pub id: &'static str,        // snake_case id. MCP 도구 이름이고 CLI는 kebab-case로 씁니다
+    pub title: &'static str,
+    pub summary: &'static str,   // 에이전트와 숙련 사용자용 설명
+    pub beginner: &'static str,  // Beginner 모드용 쉬운 설명
+    pub toolset: Toolset,
+    pub effects: Effects,
+    pub requires: Requires,
+    pub input_schema: fn() -> Value,
+    pub run: ToolFn,
+}
+```
+
+이렇게 하나를 등록하면 CLI 하위 명령, MCP 도구, 내장 AI 에이전트의 도구, 데스크톱 앱의 명령 팔레트 항목이 동시에 생깁니다. `rebuild_*` 같은 AI 계층 도구와 플러그인 도구는 위층에서 따로 등록되지만 같은 레지스트리에 들어갑니다. 입력 스키마는 `schemars`로 Rust 타입에서 만들고, CLI 옵션과 MCP 스키마가 이 정보를 함께 씁니다. 설명도 `summary`와 `beginner` 두 벌을 둡니다. 같은 도구를 에이전트에게는 짧고 정확하게, 처음 쓰는 사람에게는 쉬운 말로 소개합니다.
+
+저장소의 에이전트 규칙(`AGENTS.md`)에는 "패널은 등록된 명령으로만 엔진 상태를 바꿔야 한다"는 조항이 있습니다. UI에서 할 수 있는 일은 자동화 인터페이스로도 할 수 있어야 한다는 뜻입니다. 이를 지키는지는 `crates/ui-egui/tests/headless_parity.rs`의 표가 관리합니다. 앱의 모든 동작이 이 표에 `Tool`, `Cli`, `Pending`, `UiOnly` 중 하나로 분류되어 있습니다. 다만 이 규칙은 SHOULD이고, 표에는 아직 자동화 경로가 없는 `Pending`과 창에서만 되는 `UiOnly` 항목도 있습니다.
+
+MCP 서버는 300개가 넘는 도구를 처음부터 모두 보여 주지 않습니다. 분야별 도구 묶음(toolset)을 필요할 때 `enable_toolset`으로 켜는 방식이라 에이전트의 컨텍스트를 아낍니다. 같은 규칙 문서는 MCP 진입점이 `--automation-read-root`와 `--automation-write-root` 없이는 시작하지 않고 그 밖의 파일에는 접근하지 않아야 한다고 MUST로 적어 두었습니다. 그런데 이 커밋의 CLI에는 두 플래그가 없습니다. 직접 두 플래그 없이 `craft-anything-cli mcp`를 띄워 `initialize` 요청을 보내 보니 정상으로 응답했습니다. 규칙과 구현이 아직 맞지 않는 부분입니다.
+
+## 11. 코드 읽는 추천 순서
+
+1. `docs/extending.md`: "무엇을 추가하려면 어디를 고치는가" 표와 워크스페이스 지도가 있습니다. 저장소 전체의 목차 역할을 합니다.
+2. `crates/evidence/src/lib.rs`: `Evidence`, `Confidence`, `Authority`, `Coverage`. 700줄 남짓이라 금방 읽힙니다.
+3. `crates/engine/src/tool.rs`와 `crates/engine/src/lib.rs`: `ToolSpec`과 호출 경로입니다. Clean room 검사가 어디서 일어나는지 볼 수 있습니다.
+4. `crates/engine/src/clean_room.rs`: 허용 목록 115개와 거절 에러, 경계 테스트가 한 파일에 있습니다.
+5. `crates/ai/src/rebuild/mod.rs`: 첫머리 주석과 체크 루프(1,200행 부근)를 보면 재구현 흐름이 잡힙니다.
+6. `crates/ai/src/rebuild/kinds/website.rs`와 `screenshot.rs`: 채점 방식입니다.
+7. `docs/claude-code.md`: Claude Code를 어떤 플래그로 띄우고 권한을 어떻게 묶는지 정리되어 있습니다.
+8. `docs/pitfalls.md`: 지금까지 겪은 실수와 고친 방법을 모은 문서입니다.
+
+## 12. 인상적인 설계 포인트
+
+**1. 측정은 엔진이, 생성은 에이전트가 맡습니다.** 웹사이트의 Study와 Check에는 AI가 끼지 않습니다. 캡처는 찍을 때마다 픽셀까지 같지는 않아서(그래서 노이즈 패스가 있습니다) 처음부터 끝까지 결정론적이라고 할 수는 없습니다. 그래도 같은 두 캡처를 채점하면 같은 점수가 나옵니다. 불확실성은 Build 단계에 몰려 있고, 그 결과는 정해진 규칙으로 다시 잽니다.
+
+**2. 에이전트의 말이 아니라 파일과 픽셀을 봅니다.** "고쳤다"는 답을 믿는 대신 `app/` 폴더의 지문이 바뀌었는지 확인합니다. "비슷하다"는 말도 그대로 받지 않고 스크린샷을 비교합니다. 검사 규칙에도 "텍스트가 아니라 `passed`와 `similarity`로 판단하라"는 원칙이 적혀 있습니다.
+
+**3. 모르는 것을 숨기지 않습니다.** 비교하지 못한 폭은 `unknowns`에 남고, 하나라도 있으면 `good`으로 치지 않습니다. 완료 메시지에도 "원본에 대해 아직 답하지 못한 질문 N개"가 붙습니다.
+
+**4. 기본값이 거절입니다.** 새 도구는 Deep 모드 전용으로 태어나고, 사람이 허용 목록에 이름을 적어야 Clean room에서도 쓸 수 있습니다. 플러그인 도구도 같은 규칙을 따르고 기본으로 호출마다 사용자 동의를 받습니다.
+
+**5. 기여 규칙이 제품의 클린룸 원칙을 닮았습니다.** `AGENTS.md`는 "독점 앱을 조작하는 에이전트는 동작 명세만 쓰고, 코드를 쓰는 에이전트는 그 앱을 조작하거나 설치 파일을 읽으면 안 된다"고 요구합니다. 법률에서 말하는 클린룸 설계(명세 팀과 구현 팀을 분리하는 방식)를 저장소 기여 과정에도 적용한 셈입니다. GPL 계열 소스는 아예 읽지 말라는 조항도 있습니다.
+
+## 13. 주의해서 볼 지점
+
+**1. 이름은 클린룸이지만 법적 보장은 아닙니다.** Clean room 모드는 "원본 내부를 읽지 않는다"는 도구 정책입니다. 스크린샷만 보고 만든 결과물이라도 디자인, 상표, 문구를 그대로 옮기면 문제가 될 수 있습니다. README는 Deep 모드를 "for your private use"로 한정합니다. 실제로 쓸 때는 대상의 라이선스와 약관을 따로 확인해야 합니다.
+
+**2. 90점은 "비슷하게 보인다"는 뜻이고, Ready는 "빌드가 돈다"는 뜻입니다.** 웹사이트 점수는 픽셀 배치와 SSIM에서 나옵니다. 폼 제출, 로그인, 데이터 흐름처럼 화면에 바로 드러나지 않는 동작이 같다는 보장은 아닙니다. 앱과 게임의 사진 점수는 기본으로 참고용입니다. 그리고 6장에서 본 것처럼 점수가 기준에 못 미쳐도 고칠 횟수를 다 쓰면 Ready가 될 수 있습니다.
+
+**3. 에이전트 연동의 성숙도가 제각각입니다.** Claude Code가 가장 먼저 지원됩니다. README에 따르면 Codex 어댑터는 실사용 환경에서 검증되지 않았고 Kimi Code CLI는 프로젝트에서도 아직 돌려 본 적이 없다고 합니다. Codex, Gemini CLI, OpenCode 같은 에이전트는 채팅에서 이 Clean room 제약을 받지 않고 각자의 샌드박스만 따른다고 문서에 적혀 있습니다. 또 10장에서 본 것처럼 MCP 진입점의 파일 접근 범위 규칙은 아직 구현되지 않았습니다.
+
+**4. 내장 디컴파일러는 아직 거칩니다.** 5장에서 본 것처럼 `cmp`와 `csel` 조합에서 비교 조건이 빠질 수 있습니다. 결과의 `limitations`를 함께 읽지 않으면 놓치기 쉽습니다. 정확도가 중요하면 Ghidra를 설치해 Deep 모드에서 쓰라는 것이 프로젝트의 안내입니다.
+
+**5. 변화가 매우 빠릅니다.** 4주 동안 커밋 2,240개가 쌓였고 버전은 0.6.1입니다. 상위 세 명이 각각 300~470개 커밋을 올렸습니다. 이 글의 숫자(도구 수, 허용 목록 크기, 임계값)는 금방 바뀔 수 있습니다.
+
+## 14. 결론
+
+Craft Anything의 핵심은 AI 쪽보다 그 바깥에 있습니다. 에이전트는 Build 단계에서 코드를 쓸 뿐이고, 원본을 살피는 일과 결과를 채점하는 일은 대부분 32만 줄짜리 엔진의 정해진 규칙이 맡습니다. 엔진은 모든 결과를 증거 레코드로 남기며 레코드마다 출처와 신뢰도가 붙습니다. Clean room에서는 허용 목록에 이름이 있는 도구만 돌립니다. 빌드는 원본과 같은 방식으로 찍고, 점수가 90 이상이고 모르는 항목이 없을 때까지 다시 고치게 합니다.
+
+에이전트에게 일을 맡기는 도구를 만든다면 참고할 부분이 많습니다. 에이전트가 무엇을 만들었는지는 에이전트에게 묻지 않고 직접 잽니다. 할 수 있는 일은 기본값을 거절로 두고 하나씩 열며 모르는 것은 결과에 남깁니다. 이 원칙은 리버스 엔지니어링이 아닌 분야의 에이전트 도구에도 통합니다.
+
+## 15. 기존 글과의 관계
+
+이 블로그에서 다룬 저장소 중 세 가지와 가깝습니다.
+
+| 대상                                                             | 공통점                                            | Craft Anything과의 차이                                                                                                               |
+| ---------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| [DeepSeek Harness](/kb/2026-09-05-deepseek-harness-architecture) | 에이전트에게 도구와 권한을 어떻게 줄지 설계합니다 | DeepSeek Harness는 에이전트 런타임 자체를 만듭니다. Craft Anything은 이미 있는 에이전트 CLI를 자식 프로세스로 띄우고 권한만 조입니다. |
+| [HyperFrames](/kb/2026-10-07-hyperframes-architecture)           | headless 브라우저로 화면을 찍어 결과를 확인합니다 | HyperFrames는 찍은 화면이 곧 결과물입니다. Craft Anything은 찍은 화면을 원본과 비교하는 채점 자료로 씁니다.                           |
+| [Lemo-Opuscar](/kb/2026-11-04-lemo-opuscar-architecture)         | 에이전트가 만든 결과를 도구로 검사합니다          | Lemo-Opuscar는 에이전트가 스스로 검사 도구를 부릅니다. Craft Anything은 바깥 루프가 검사하고 점수가 낮으면 다시 시킵니다.             |
+
+---
+
+> 분석 일자: 2026-11-29
+> 대상 커밋: `8356b96` (`main` 브랜치, 2026-11-29)
+> 저장소: https://github.com/storytold/craft-anything (MIT OR Apache-2.0)
+> 측정 환경: Apple M5 Pro(15코어), macOS 27.2, Rust 1.97, Apple clang 21.0(`-O1`). `craft-anything-cli`와 데스크톱 앱 0.6.1 release 빌드, Ghidra 미설치.
+> 분석 대상: antirez/kilo `323d93b`(BSD 2-Clause). 재구현 대상: 이 블로그의 https://martianlee.github.io/projects, 빌더 Claude Code, Clean room. 자체 검사 8회 뒤 엔진 채점 라운드 전에 실행을 멈췄습니다.
+
+_Claude Code와 함께 작성됨_

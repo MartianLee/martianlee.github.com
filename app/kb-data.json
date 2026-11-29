@@ -116,7 +116,7 @@
     {
       "id": "backend-architecture",
       "label": "Backend Architecture",
-      "count": 8,
+      "count": 9,
       "slugs": [
         "2026-04-18-bloom-filter-membership-check-at-scale",
         "2026-04-18-redisbloom-signup-architecture",
@@ -125,7 +125,8 @@
         "2026-09-28-request-layers",
         "2026-09-29-activerecord-anatomy",
         "2026-10-07-hyperframes-architecture",
-        "2026-11-04-lemo-opuscar-architecture"
+        "2026-11-04-lemo-opuscar-architecture",
+        "2026-11-29-craft-anything-architecture"
       ]
     },
     {
@@ -1021,6 +1022,10 @@
       {
         "slug": "2026-09-12-archify-architecture",
         "title": "Archify dissected: what changes when the agent writes an IR instead of drawing the diagram?"
+      },
+      {
+        "slug": "2026-11-29-craft-anything-architecture",
+        "title": "Craft Anything: How Do You Grade an AI-Built Copy Against the Original?"
       }
     ],
     "2026-04-13-adding-mermaid-to-nextjs-blog": [
@@ -1065,12 +1070,22 @@
       {
         "slug": "2026-11-04-lemo-opuscar-architecture",
         "title": "Lemo-Opuscar: How Do You Package 66 Film Styles as Code and Prompts?"
+      },
+      {
+        "slug": "2026-11-29-craft-anything-architecture",
+        "title": "Craft Anything: How Do You Grade an AI-Built Copy Against the Original?"
       }
     ],
     "2026-10-19-fantasy-map-generator-architecture": [
       {
         "slug": "2026-10-19-voronoi-procedural-generation",
         "title": "Why Are Voronoi Diagrams Everywhere in Procedural Generation?"
+      }
+    ],
+    "2026-11-04-lemo-opuscar-architecture": [
+      {
+        "slug": "2026-11-29-craft-anything-architecture",
+        "title": "Craft Anything: How Do You Grade an AI-Built Copy Against the Original?"
       }
     ]
   },
@@ -1422,6 +1437,11 @@
       "2026-10-07-hyperframes-architecture",
       "2026-04-18-superpowers-architecture",
       "2026-04-18-claude-code-game-studios-architecture"
+    ],
+    "2026-11-29-craft-anything-architecture": [
+      "2026-09-05-deepseek-harness-architecture",
+      "2026-10-07-hyperframes-architecture",
+      "2026-11-04-lemo-opuscar-architecture"
     ]
   },
   "postIndex": [
@@ -3266,6 +3286,25 @@
       "topic": "backend-architecture",
       "stage": "budding",
       "summary": "Lemo-Opuscar is a style library that lets a coding agent draw, score and mix a short film in styles like watercolour, ukiyo-e or a satellite briefing. The renderer is under 400 lines; the real body is about 300,000 words of style prompts and directing guides. I followed the code, rendered demos myself, and measured how speed scales with workers and whether the output is really identical."
+    },
+    {
+      "slug": "2026-11-29-craft-anything-architecture",
+      "title": "Craft Anything: How Do You Grade an AI-Built Copy Against the Original?",
+      "shortTitle": "Craft Anything",
+      "date": "2026-11-29T09:00:00.000Z",
+      "tags": [
+        "craft-anything",
+        "reverse-engineering",
+        "rust",
+        "claude-code",
+        "mcp",
+        "ai-agent",
+        "clean-room",
+        "architecture"
+      ],
+      "topic": "backend-architecture",
+      "stage": "budding",
+      "summary": "Craft Anything is a pure-Rust tool that studies a website, app or game, has a coding agent build something like it, then compares the result with the original and sends it back for fixes. I followed the evidence records, the allow-list Clean room and the screenshot grading loop through 325,000 lines of code, and built and ran the CLI myself."
     }
   ],
   "graph": {
@@ -3273,12 +3312,12 @@
       {
         "id": "tag:architecture",
         "label": "architecture",
-        "count": 38
+        "count": 39
       },
       {
         "id": "tag:ai-agent",
         "label": "ai-agent",
-        "count": 27
+        "count": 28
       },
       {
         "id": "tag:llm",
@@ -3293,7 +3332,7 @@
       {
         "id": "tag:mcp",
         "label": "mcp",
-        "count": 13
+        "count": 14
       },
       {
         "id": "tag:transformer",
@@ -3308,7 +3347,7 @@
       {
         "id": "tag:claude-code",
         "label": "claude-code",
-        "count": 7
+        "count": 8
       },
       {
         "id": "tag:coding-agent",
@@ -3396,6 +3435,11 @@
         "count": 4
       },
       {
+        "id": "tag:rust",
+        "label": "rust",
+        "count": 4
+      },
+      {
         "id": "tag:activerecord",
         "label": "activerecord",
         "count": 3
@@ -3451,8 +3495,8 @@
         "count": 3
       },
       {
-        "id": "tag:rust",
-        "label": "rust",
+        "id": "tag:reverse-engineering",
+        "label": "reverse-engineering",
         "count": 3
       }
     ],
@@ -4487,6 +4531,10 @@
       },
       {
         "source": "2026-10-07-minecraft-elden-ring-bridge",
+        "target": "tag:reverse-engineering"
+      },
+      {
+        "source": "2026-10-07-minecraft-elden-ring-bridge",
         "target": "tag:architecture"
       },
       {
@@ -4496,6 +4544,10 @@
       {
         "source": "2026-10-07-minecraft-elden-ring-bridge",
         "target": "tag:ai-agent"
+      },
+      {
+        "source": "2026-10-08-passthrough-bridge-spectrum",
+        "target": "tag:reverse-engineering"
       },
       {
         "source": "2026-10-08-passthrough-bridge-spectrum",
@@ -4544,8 +4596,32 @@
       {
         "source": "2026-11-04-lemo-opuscar-architecture",
         "target": "tag:architecture"
+      },
+      {
+        "source": "2026-11-29-craft-anything-architecture",
+        "target": "tag:reverse-engineering"
+      },
+      {
+        "source": "2026-11-29-craft-anything-architecture",
+        "target": "tag:rust"
+      },
+      {
+        "source": "2026-11-29-craft-anything-architecture",
+        "target": "tag:claude-code"
+      },
+      {
+        "source": "2026-11-29-craft-anything-architecture",
+        "target": "tag:mcp"
+      },
+      {
+        "source": "2026-11-29-craft-anything-architecture",
+        "target": "tag:ai-agent"
+      },
+      {
+        "source": "2026-11-29-craft-anything-architecture",
+        "target": "tag:architecture"
       }
     ]
   },
-  "generatedAt": "2026-11-04T14:47:10.310Z"
+  "generatedAt": "2026-11-29T14:26:57.745Z"
 }

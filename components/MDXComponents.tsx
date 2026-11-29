@@ -14,6 +14,7 @@ import StackedBars from './viz/StackedBars'
 import PassthroughCompositor from './viz/PassthroughCompositor'
 import PassthroughLayers from './viz/PassthroughLayers'
 import BridgeSpectrum from './viz/BridgeSpectrum'
+import RebuildLoop from './viz/RebuildLoop'
 import PixelVsMesh from './viz/PixelVsMesh'
 import FmgWorldBuilder from './viz/FmgWorldBuilder'
 import FmgPipeline from './viz/FmgPipeline'
@@ -47,6 +48,7 @@ export const components: MDXComponents = {
   PassthroughCompositor,
   PassthroughLayers,
   BridgeSpectrum,
+  RebuildLoop,
   PixelVsMesh,
   FmgWorldBuilder,
   FmgPipeline,
