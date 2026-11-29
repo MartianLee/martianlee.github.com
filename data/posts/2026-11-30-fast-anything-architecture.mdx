@@ -1,0 +1,374 @@
+---
+slug: '2026-11-30-fast-anything-architecture'
+title: 'fast-anything 분석: Rails 앱의 느린 함수를 Rust로 옮기면 얼마나 빨라질까요?'
+crawlertitle: 'fast-anything 분석: Rails 앱의 느린 함수를 Rust로 옮기면 얼마나 빨라질까요?'
+summary: 'fast-anything은 앱을 프로파일링해 가장 느린 순수 함수만 코딩 에이전트에게 Rust로 옮기게 하고, 실제로 기록한 호출을 다시 넣어 결과가 같을 때만 바꿔 끼우는 도구입니다. Ruby 백엔드를 읽고 Rails로 만든 공개 지뢰찾기 게임의 연쇄 열기 로직으로 직접 측정했습니다. Rust 포트는 함수 기준 2.6배였고, 같은 로직을 평범한 배열과 인덱스 계산으로 다시 쓰는 리팩터링만으로 순수 Ruby에서 70배가 나왔습니다.'
+date: 2026-11-30 00:00:00 +0900
+categories: posts
+tags:
+  [
+    'fast-anything',
+    'rust',
+    'ruby',
+    'rails',
+    'profiling',
+    'performance',
+    'claude-code',
+    'ai-agent',
+    'architecture',
+  ]
+topic: backend-architecture
+stage: budding
+author: MartianLee
+kind: note
+shortTitle: 'fast-anything'
+---
+
+## 1. 왜 fast-anything인가요?
+
+fast-anything 저장소는 2026년 11월 21일에 공개되어 8일 만에 별 4,829개와 포크 355개를 받았습니다(작성 시점 기준). 기본 브랜치의 커밋은 255개이고 버전은 0.9.1, 라이선스는 MIT입니다. README는 이렇게 시작합니다.
+
+> Most of an app's runtime sits in a few functions. fast-anything finds them, has your coding agent port _only those_ to Rust, proves the port returns the same results on real recorded calls, and swaps it in.
+
+직전 글에서 다룬 [Craft Anything](/kb/2026-11-29-craft-anything-architecture)과 구조가 닮았습니다. 에이전트가 무언가를 만들고, 도구가 그 결과를 원본과 대조합니다. Craft Anything은 스크린샷의 픽셀을 비교하고, fast-anything은 함수의 입력과 출력을 비교합니다.
+
+README의 결과표에는 Ruby 예제가 14배 빨라졌다고 적혀 있습니다. 그렇다면 Rails 앱에도 이 도구를 쓸 수 있을까요? 이 블로그의 [Rails 요청 계층 측정](/kb/2026-09-28-request-layers)에서는 목록 API 요청 CPU의 70%가 Active Record였습니다. 이 글은 fast-anything의 Ruby 백엔드를 읽고, Rails로 만든 공개 게임의 핵심 로직으로 직접 측정해 이 질문에 답해 봅니다.
+
+## 2. 한 문장으로 이해하기
+
+**fast-anything**은 **프로파일러가 고른 함수 하나를 에이전트가 Rust로 옮기면, 실제 호출을 기록해 둔 시험지로 채점하고 통과할 때만 바꿔 끼우는 CLI**입니다.
+
+| 질문                       | fast-anything의 답                                                                                                                           |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| 무엇을 옮기나요?           | 최상위 함수나 모듈·클래스의 `self.` 메서드 하나입니다. 결정론적이고 숫자, 문자열, 배열, 맵 같은 평범한 데이터만 주고받아야 합니다.           |
+| Rust는 누가 쓰나요?        | 코딩 에이전트입니다. `--agent`에 `claude`, `codex` 또는 표준 입력으로 프롬프트를 받는 아무 명령이나 줄 수 있습니다.                          |
+| 도구는 무엇을 하나요?      | 측정, 기록, 빌드, 검사, 교체입니다. 스킬 문서의 표현으로는 "The CLI measures, records, builds, checks and swaps. You write the Rust."입니다. |
+| 같은지는 어떻게 아나요?    | 앱을 실제로 돌려 기록한 호출(기본 최대 500개)과, 그 호출에서 파생한 경계 사례를 Rust 포트에 다시 넣어 결과를 비교합니다.                     |
+| 원본 코드는 어떻게 되나요? | 고치지 않습니다. 정해진 자리에 교체 코드를 넣고(Ruby는 파일 끝, 엔트리 스크립트면 메인 가드 앞), `disable`하면 그 코드만 지웁니다.           |
+| 어떤 언어를 지원하나요?    | Python, JavaScript/TypeScript, Ruby, Java, Kotlin, Go, PHP, C/C++, C#, R입니다. Android는 순위만 매기고 포팅하지 않습니다.                   |
+| 어떤 형태로 쓰나요?        | CLI, MCP 서버(`fast-anything mcp`), Claude Code와 Codex 플러그인, 에이전트 스킬입니다.                                                       |
+
+## 3. 저장소 구성과 규모
+
+도구 자체는 Rust로 작성되었습니다. `src/`의 Rust 코드는 22,759줄이고 `#[test]`가 193개 있습니다. 언어별 백엔드가 파일 하나씩 차지하는 구조입니다.
+
+| 파일          | 줄 수 | 역할                                                                |
+| ------------- | ----- | ------------------------------------------------------------------- |
+| `node.rs`     | 3,120 | JavaScript/TypeScript 백엔드. napi-rs 바인딩                        |
+| `cfamily.rs`  | 2,554 | C/C++ 백엔드                                                        |
+| `python.rs`   | 2,320 | Python 백엔드. PyO3 바인딩                                          |
+| `kotlin.rs`   | 1,139 | Kotlin/JVM 백엔드                                                   |
+| `pipeline.rs` | 1,008 | `go` 흐름, `enable` 관문                                            |
+| `java.rs`     | 867   | Java 백엔드                                                         |
+| `android.rs`  | 842   | simpleperf로 순위만 매기는 Android 백엔드                           |
+| `golang.rs`   | 841   | Go 백엔드                                                           |
+| `native.rs`   | 818   | C 진입점 하나로 부르는 언어들이 함께 쓰는 접착 코드 생성            |
+| `backend.rs`  | 801   | 기록 재생, 홀드아웃, 공통 크레이트 설정                             |
+| `ruby.rs`     | 544   | Ruby 백엔드. 여기에 `src/ruby/runner.rb` 477줄, `recorder.rb` 177줄 |
+
+Python과 JS/TS는 네이티브 바인딩을 쓰고 나머지 언어는 Rust 라이브러리의 C 함수 하나를 부릅니다. `examples/`에는 같은 fuzzy dedupe 프로그램이 언어별로 들어 있고 README 결과표가 여기서 나옵니다. 예제마다 reference 포트(Python과 TS는 `reference/lib.rs`, 나머지는 `reference/port.rs`)가 있습니다. CI가 에이전트 없이 파이프라인을 시험할 때 쓰는 "좋은 에이전트가 만들 법한" 포트입니다.
+
+## 4. 한 함수의 여정
+
+`fast-anything go --agent claude -- ruby app.rb` 한 줄이면 아래 단계를 차례로 밟고, 켠 뒤에는 `report`까지 만듭니다. 단계별로 따로 실행할 수도 있습니다.
+
+| 단계     | 하는 일                                                                   | 실패하면                                  |
+| -------- | ------------------------------------------------------------------------- | ----------------------------------------- |
+| `scan`   | 앱을 프로파일러 아래에서 돌리고 함수마다 시간과 옮길 수 있는지 판정합니다 | ✗와 이유를 표시합니다                     |
+| `port`   | 앱을 다시 돌려 대상 함수의 실제 호출을 기록하고 Rust 크레이트를 만듭니다  | 평범한 데이터로 된 호출이 없으면 멈춥니다 |
+| 에이전트 | `TASK.md`를 읽고 `src/port.rs`를 씁니다                                   |                                           |
+| `verify` | release 빌드 후 기록된 호출과 경계 사례를 모두 재생해 결과를 비교합니다   | 틀린 호출을 보여 주고 에이전트가 고칩니다 |
+| `enable` | 원본 모듈 끝에 교체 블록을 붙입니다                                       | 원본보다 느리면 켜지 않습니다             |
+| `bench`  | 앱 전체를 원본과 번갈아 돌려 A/A 노이즈와 함께 잽니다                     |                                           |
+
+스킬 문서는 에이전트에게 실행 시간의 2% 미만인 함수는 건너뛰라고 지시합니다. 옮겨도 눈에 띄는 차이를 낼 수 없기 때문입니다. `port`는 앱을 한 번 더 돌려 대상 함수의 실제 호출을 기록하고 `.fast/ports/<id>/`에 Rust 크레이트와 `TASK.md`를 만듭니다. `TASK.md`에는 원본 소스, 기록된 호출 몇 개, 지켜야 할 규칙이 들어 있습니다.
+
+## 5. 검증 장치
+
+**홀드아웃.** 기록한 호출 다섯 개 중 하나는 에이전트에게 보여 주지 않습니다. `src/backend.rs` 312행의 주석은 "Every 5th recorded call is held out."이고 조건은 `k % 5 == 4`입니다. 숨긴 호출에서 실패하면 verify는 실패했다는 사실만 알리고 입력값과 기대값은 보여 주지 않습니다(`redact_held_out`). 에이전트가 정답을 보고 특수 처리를 끼워 넣지 못하게 하려는 장치입니다.
+
+**경계 사례.** `src/ruby/runner.rb`의 `edges`는 기록된 값과 같은 타입으로 원본과 포트가 갈라지기 쉬운 입력을 만듭니다.
+
+| 기록된 값의 타입 | 만들어 보는 입력                                                              |
+| ---------------- | ----------------------------------------------------------------------------- |
+| Integer          | 0, 1, -1                                                                      |
+| Float            | NaN, Infinity, -Infinity, -0.0, 0.0, 1e308, 5e-324                            |
+| String           | 가운데에 `é`, 끝에 `日本`, 앞에 `👍🏽`, 끝에 결합 문자(`e` + U+0301), 빈 문자열 |
+| Array            | 빈 배열, 첫 원소만 위 경계값으로 바꾼 배열                                    |
+
+이와 별도로 `derive_edges`는 짧게 줄인 배열과 문자열을 4배, 16배 식으로 최대 4,096개(자)까지 늘려 보되 시간 예산 안에서만 시도합니다. 새로 만든 입력 중 원본이 예외를 던지는 것은 시험에서 뺍니다. 주석은 이를 "outside the function's domain: not a fair test"라고 설명합니다. 따라서 원본이 답하는 범위가 곧 명세입니다. 실제 호출에서 기록된 예외는 그대로 재생하는데, Rust 쪽도 에러를 내기만 하면 통과로 봅니다. 예외의 종류와 메시지는 비교하지 않습니다. 부동소수점은 크기(배열이면 같은 배열에서 가장 큰 값) 대비 1e-9 이내면 같다고 보고 -0.0과 0.0은 구분합니다.
+
+**켜기 관문.** `enable`은 기본으로 네 가지를 확인합니다. 기록할 때 저장한 원본 함수 소스가 파일에 그대로 있는지, verify를 통과했는지, 통과한 뒤 Rust 코드가 바뀌지 않았는지(크레이트 해시), 그리고 호출당 원본보다 느리지 않은지입니다. 결과가 맞아도 느리면 켜지 않습니다. 시계를 읽는 시간과 비슷할 만큼 싼 함수를 막는 규칙도 있지만 시계 비용을 잰 백엔드에서만 적용되고, Ruby 검증기는 이 값을 기록하지 않습니다. `--force`를 주면 관문을 모두 건너뜁니다.
+
+```rust
+// src/pipeline.rs
+pub fn slower_hint() -> &'static str {
+    "calling into Rust costs more than this function's work, so it won't be switched on. \
+     Port its caller instead (fewer, bigger calls), or  enable --force"
+}
+```
+
+README의 "Proof, not vibes"라는 절 제목과 달리, 이 장치들은 수학적 증명이 아니라 **기록된 호출에 대한 차등 테스트**입니다. 기록된 호출과 거기서 만든 경계·파생 사례 밖의 입력이 같은 결과를 낸다는 보장은 없습니다.
+
+## 6. Ruby에서는 이렇게 끼워 넣습니다
+
+**프로파일링.** `scan`은 앱을 `TracePoint.new(:call, :return)` 아래에서 돌립니다. 프로젝트 폴더 안의 파일에서 일어난 메서드 호출만 세고 누적 시간 상위 40개를 Prism으로 파싱해 옮길 수 있는지 판정합니다. Prism을 쓰기 때문에 Ruby 3.3 이상이 필요합니다. macOS에 기본으로 들어 있는 Ruby 2.6은 `resolve` 단계에서 거절되므로 Homebrew의 Ruby 4.0.6으로 실습했습니다.
+
+판정 기준(`describe`)에서 아래 중 하나라도 해당하면 판정에 ✗와 이유가 표시됩니다.
+
+- 인스턴스 메서드입니다: "module functions and top-level methods only for now"
+- 중첩 메서드이거나, 블록, `**options`, `...`, 이름 없는 `*`, 구조 분해 인자를 받습니다.
+- `yield`나 `super`를 부르거나 인스턴스, 클래스, 전역 변수에 씁니다.
+- `puts`, `system`, 백틱, `File`, `Net::HTTP` 같은 I/O를 하거나 `rand`, `Time`, `Random`을 씁니다.
+- `if __FILE__ == $0` 가드가 없는 엔트리 스크립트에 들어 있습니다.
+
+**브릿지.** Ruby 쪽은 헤더나 libclang 없이 내장 Fiddle로 Rust 라이브러리의 C 함수 `fa_call`을 부릅니다. 인자 배열을 JSON 문자열로 넘기고 `{"ok": 결과}` 또는 `{"error": 메시지}`를 JSON으로 받습니다. JSON에는 NaN과 무한대를 쓸 수 없어서 `{"$float": "NaN"}`처럼 태그를 붙여 보냅니다.
+
+**교체 블록.** `enable`은 원본 함수가 있는 파일 끝에 다음 블록을 붙입니다(줄임).
+
+```ruby
+# Uses the verified Rust port. FAST_ANYTHING_DISABLE=1 runs the Ruby above instead.
+unless ENV["FAST_ANYTHING_DISABLE"]
+  begin
+    require "fiddle"
+    require "json"
+    -> {
+      lib = Fiddle.dlopen(File.expand_path(".fast/lib/libfa_sweep_flood_reveal.dylib", __dir__))
+      call = Fiddle::Function.new(lib["fa_call"], ...)
+      Sweep.singleton_class.send(:define_method, :flood_reveal) do |*args, **kw|
+        values = instance_exec(*args, **kw, &bind)   # 원래 시그니처대로 인자를 묶습니다
+        input = JSON.generate(values)
+        out = call.call(input, input.bytesize, size)
+        reply = JSON.parse(out[0, len].force_encoding(Encoding::UTF_8))
+        raise reply["error"] if reply.key?("error")
+        reply["ok"]
+      end
+    }.call
+  rescue LoadError, Fiddle::DLError
+  end
+end
+```
+
+원래 `def`는 그대로 두고 그 뒤에서 `define_method`로 덮어씁니다. 라이브러리 파일이 없으면 `rescue`가 조용히 넘어가 원래 Ruby 코드가 돕니다.
+
+## 7. Rails 게임으로 직접 돌려 보았습니다
+
+대상은 [pdobb/minesweeper_alliance](https://github.com/pdobb/minesweeper_alliance)입니다. 여러 사람이 실시간으로 한 판을 함께 푸는 지뢰찾기이고 MIT 라이선스입니다. Rails 8.1.4.1과 Ruby 4.0.10, PostgreSQL, Solid Cable·Cache·Queue를 씁니다. `app/`과 `lib/`에 Ruby 파일 310개, 1만 2,852줄이 있습니다.
+
+앱이 요구하는 Ruby는 4.0.10이지만 실습은 로컬의 4.0.6으로 돌렸습니다. 로컬에 PostgreSQL이 없어서 앱 자체는 띄우지 않았습니다. 대신 세 가지를 했습니다. fast-anything의 판정 코드를 앱의 모든 메서드에 돌렸고 게임의 핵심 로직인 연쇄 열기를 DB 없이 앱과 같은 구조로 다시 만들어 scan과 port를 돌렸습니다. 마지막으로 같은 로직을 평범한 데이터를 받는 함수로 바꿔 Rust 포트까지 끝냈습니다. Rust 포트는 Claude 계정을 쓰는 `--agent claude` 대신 이 글을 쓰던 Claude Code 세션이 직접 작성했습니다.
+
+### 7.1 메서드 2,045개 중 89%가 인스턴스 메서드입니다
+
+`runner.rb`에서 실행 분기만 떼어 낸 뒤 그 안의 `describe` 함수를 `app/`과 `lib/`의 모든 `def`에 그대로 적용하고 첫 번째 ✗ 이유를 셌습니다.
+
+| 판정                                   | 개수  | 비율  |
+| -------------------------------------- | ----- | ----- |
+| ✗ 인스턴스 메서드                      | 1,823 | 89.1% |
+| ✓ 옮길 수 있음                         | 146   | 7.1%  |
+| ✗ 블록, `**options`, `...` 인자를 받음 | 63    | 3.1%  |
+| ✗ 인스턴스·클래스·전역 변수에 씀       | 6     | 0.3%  |
+| ✗ 결정론적이지 않음                    | 4     | 0.2%  |
+| ✗ 이름 없는 `*` 인자, `yield`          | 3     | 0.1%  |
+
+✓ 146개도 대부분은 옮길 대상이 아닙니다. `turbo_target` 같은 DOM id 생성기, `Emoji.mine` 같은 상수 반환, `CellTransaction.create_between` 같은 DB 쓰기가 섞여 있습니다. 정적 판정은 `File`, `Net::HTTP`, `puts` 같은 정해진 목록으로만 I/O를 알아보고 Active Record 호출은 알아보지 못합니다. Active Record 객체를 주고받는 호출은 다음 단계인 기록에서 건너뜁니다(7.2). 다만 평범한 인자를 받아 DB에 쓰는 함수까지 막지는 못합니다.
+
+게임의 핵심 알고리즘은 빈 칸을 누르면 주변을 연달아 여는 `Game::Board::RecursiveReveal`입니다.
+
+```ruby
+module Game::Board::RecursiveReveal
+  def self.call(cell)
+    unrevealed_neighboring_cells(cell).inject(Set.new) { |acc, neighboring_cell|
+      next acc unless (revealed_cell = Cell::SoftReveal.(neighboring_cell))
+
+      acc << revealed_cell.upsertable_attributes
+      acc |= call(revealed_cell) if Cell::State.blank?(revealed_cell)
+      acc
+    }
+  end
+```
+
+모듈 함수라 판정은 ✓입니다. 하지만 인자 `cell`은 Active Record 객체입니다. 그리고 이웃을 찾는 `Cell::Neighbors`는 보드의 `cells_at`을 부르는데, 이 메서드가 이웃 8칸을 찾을 때마다 보드의 셀 전체를 훑습니다.
+
+```ruby
+# app/models/board.rb
+def cells_at(coordinates_set)
+  coordinates_set = Conversions.CoordinatesSet(coordinates_set)
+  cells.select { |cell| coordinates_set.include?(cell.coordinates) }
+end
+```
+
+보드 전체를 훑는 이웃 조회는 새로 연 칸마다 한 번(이웃 지뢰 세기), 그중 빈 칸마다 한 번 더(안 열린 이웃 찾기) 일어납니다. 그래서 연쇄 열기의 비용은 대략 보드 칸 수와 열린 칸 수의 곱에 비례합니다.
+
+### 7.2 객체를 받는 함수는 기록 단계에서 멈춥니다
+
+이 구조를 DB 없이 다시 만들었습니다. 좌표는 `Data`, 셀은 `Struct`이고 `cells_at`은 앱과 똑같이 전체를 훑고 재귀는 `Set`으로 합칩니다. `Struct`는 Active Record 속성 접근보다 가벼워서 이 재현은 실제 앱보다 비용이 낮게 나올 가능성이 큽니다. 이 코드에 scan을 돌린 결과입니다(30판, 줄임).
+
+```text
+   #  function                        total              self      calls  verdict
+   1  appstyle.click                  ████████▋  95.9%   0.1%         30  ✓ port it
+                                    ! calls soft_reveal, recursive_reveal, they get ported together with it
+   3  appstyle.recursive_reveal       ████████▌  94.2%   5.8%        457  ↳ ported inside click
+   6  appstyle.cells_at               █████▍     59.6%  59.6%      1,681  ✗ instance method (module functions and top-level methods only for now)
+```
+
+프로파일러는 시간의 59.6%를 쓰는 `cells_at`을 정확히 짚었지만 인스턴스 메서드라 옮길 수 없다고 표시했습니다. 대신 보드 객체와 셀 번호를 받는 모듈 함수 `click`을 추천했습니다. 그대로 `port`를 실행하면 기록 단계에서 멈춥니다.
+
+```text
+✗ recorded no usable calls to appstyle.click out of 30. Arguments and results must be plain data:
+  numbers, strings, bytes, lists, tuples, dicts, sets (got: AppStyle::Board)
+```
+
+Rails 코드의 대부분은 이 둘 중 하나에 해당해 제외됩니다. 인스턴스 메서드라서 판정에서 빠지거나, 모듈 함수라도 Active Record 객체를 주고받아서 기록되지 않습니다. 스킬 문서도 이런 경우에는 "Suggest moving pure logic into its own module when that's the blocker."라고 안내합니다.
+
+### 7.3 배열과 인덱스로 다시 쓰기만 해도 70배입니다
+
+안내대로 순수한 로직을 떼어 냈습니다. 지뢰 위치와 열린 칸을 행 우선 순서의 0/1 배열로 받고, 새로 열린 칸의 번호와 주변 지뢰 수를 돌려주는 함수입니다.
+
+```ruby
+module Sweep
+  # mines, revealed: arrays of 0/1, length width * height.
+  # Returns [[index, neighboring_mines], ...] for each newly revealed cell, in BFS order.
+  def self.flood_reveal(width, height, mines, revealed, start)
+```
+
+이웃은 셀 번호 계산(`ny * width + nx`)으로 바로 찾고 재귀 대신 큐로 너비 우선 탐색을 합니다. 앱은 처음 누른 칸에만 지뢰를 놓지 않지만, 실험에서는 매번 연쇄 열기를 재려고 처음 누른 칸과 주변 8칸을 모두 비웠습니다. 같은 보드에서 두 버전을 순수 Ruby로 비교했습니다. 세 번 재서 가장 빠른 값이고 두 버전이 연 칸과 값이 모두 같은지 확인했습니다.
+
+| 보드                         | 앱 구조 재현 | 평범한 데이터 | 배수        |
+| ---------------------------- | ------------ | ------------- | ----------- |
+| 30×16, 지뢰 99 (앱의 Expert) | 3.1ms/판     | 0.044ms/판    | **70배**    |
+| 120×80, 지뢰 1,200           | 493ms/판     | 0.36ms/판     | **1,352배** |
+
+앱 구조 재현의 시간에서 보드 객체를 만드는 시간(100판에 10.7ms)은 뺐습니다. 두 버전 모두 Ruby이므로 이 차이는 알고리즘 때문입니다. 평평한 배열, 인덱스 계산, 큐 탐색을 한꺼번에 바꾼 결과라 각각의 몫으로 나누지는 않았습니다. 이 실험의 큰 보드에서는 차이가 훨씬 더 벌어졌습니다. 실제 앱에서는 여기에 셀을 DB에서 읽는 시간과 `Cell.upsert_all`로 쓰는 시간이 더해지는데, 그 부분은 재지 않았습니다.
+
+### 7.4 Rust 포트는 함수 기준 2.6배였습니다
+
+이제 `Sweep.flood_reveal`에 fast-anything을 돌렸습니다. `ruby app.rb expert 2000`은 Expert 보드 2,000판에서 처음 클릭을 한 번씩 합니다.
+
+```text
+   #  function                        total              self      calls  verdict
+   1  sweep.flood_reveal              ███████    78.1%  78.1%      2,000  ✓ port it
+   2  boards.make                     █▎         13.3%  13.3%      2,000  ✓ port it
+```
+
+`port`는 2,000번 중 500번을 기록했고, 그중 400번은 크레이트의 기록 파일에 두고(`TASK.md`에는 그중 8개를 예시로 싣습니다) 100번은 따로 숨겼습니다. Rust 포트는 단일 스레드이고 원래 Ruby 코드의 흐름을 그대로 따릅니다. Ruby 배열의 동작도 똑같이 구현했습니다. 음수 인덱스는 끝에서부터 세고 범위 밖을 읽으면 nil을 돌려주며 끝을 넘어 쓰면 배열이 nil로 늘어납니다. 너비가 0이면 예외를 냅니다. 이 포트는 첫 verify를 통과했습니다.
+
+```text
+▸ building fa_sweep_flood_reveal (release)
+▸ replaying 500 recorded calls against the Rust port
+✓ 790/790 calls give the same result (400 recorded + 100 held out + 90 edge cases + 200 derived)
+✓ sweep.flood_reveal per call: 46.7µs in Ruby, 18.2µs in Rust: 2.6× faster
+```
+
+앱 전체로 재면 다음과 같습니다.
+
+```text
+  Ruby         ████████████████████████ 157ms
+  Rust         ███████████████████▌     127ms
+
+✓ ruby app.rb expert 2000 is 1.3× faster end to end (median of 5 rounds, 1.1–1.4×; CPU time 1.3×; A/A ±9.7%)
+! that's within run-to-run noise: the original alone varies by up to ±9.7% between runs.
+```
+
+`bench`는 원본을 두 번, Rust를 한 번 돌리는 라운드를 반복합니다. 도구는 Rust를 켠 실행 시간 변화의 중간 50% 구간이 원본끼리의 차이(A/A, −1.5%~+9.7%)와 겹치는지 보고 겹치면 노이즈로 판정합니다. 이번에는 겹쳐서 도구가 직접 경고했습니다. 따로 재 보니 보드 한 판만 도는 `ruby app.rb expert 1`도 약 30ms가 걸렸고 scan 기준 13%를 쓰는 보드 생성은 Ruby에 그대로 남아 있습니다. 다음은 `report`가 만든 공유 카드입니다.
+
+![fast-anything report 카드. sweep 앱이 Ruby 157ms에서 Rust 127ms가 되었고, sweep.flood_reveal은 호출당 2.6배, 790/790 호출 검증, CPU 시간 1.3배라고 적혀 있습니다.](/static/images/2026-11-30-fast-anything-architecture/report-sweep.svg)
+
+`disable`을 실행하자 `sweep.rb`가 107줄에서 원래의 55줄로 돌아왔습니다. Rust를 켠 실행과 `FAST_ANYTHING_DISABLE=1` 실행의 출력 체크섬(397315946)도 같았습니다.
+
+### 7.5 18.9µs는 어디에 쓰이나요?
+
+verify가 잰 2.6배(46.7µs 대 18.2µs)는 Rust 계산 자체의 차이라고 보기에는 작습니다. 시간이 어디에 쓰였는지 구간별로 나눠 다시 쟀습니다. Ruby 원본, 교체 블록을 거친 Rust, Ruby 쪽 JSON 왕복은 같은 2,000판을 다섯 번 돌린 최솟값이라 verify와 숫자가 조금 다릅니다. `fa_call`은 미리 만든 JSON 문자열로 Fiddle 호출과 `fa_free`까지 잰 값입니다. 계산만은 기록된 호출 400개를 Rust에서 직접 20번 돌린 최솟값이며 입력 Vec 복제가 포함됩니다.
+
+| 구간                                                    | 호출당 시간 |
+| ------------------------------------------------------- | ----------- |
+| Ruby 원본                                               | 43.5µs      |
+| Rust, 교체 블록을 거친 전체                             | 18.9µs      |
+| ├ `fa_call`만 (Fiddle 호출, JSON 해석, 계산, 결과 JSON) | 13.4µs      |
+| │ └ 그중 계산만 (`port::flood_reveal`)                  | 1.13µs      |
+| └ Ruby 쪽 JSON 왕복만 (인자 생성, 결과 생성·해석)       | 5.6µs       |
+
+계산만 보면 약 38배(43.5 ÷ 1.13)입니다. 그런데 호출 한 번마다 길이 480짜리 배열 두 개를 JSON으로 만듭니다. Rust 쪽 접착 코드는 그 JSON을 `serde_json::Value` 트리로 읽은 다음 다시 `Vec<i64>`로 바꿉니다. 결과도 `Value`를 거쳐 JSON으로 돌려보냅니다. 이 브릿지 비용이 호출당 약 17.8µs(18.9 − 1.13으로 추정)라서 이득 대부분이 사라집니다. 칸 수가 9,600인 큰 보드에서는 넘기는 배열도 커져 Ruby 457µs, Rust 274µs로 배수가 1.7배로 오히려 줄었습니다.
+
+README도 이 점을 짚고 있습니다. "It ports the outermost loop it can, so the app crosses into Rust once instead of millions of times." 이번 앱은 판마다 한 번씩, 2,000번 Rust로 넘어갔습니다. 2,000판을 도는 루프까지 함수 하나로 묶었다면 넘어가는 횟수가 한 번으로 줄었을 텐데, 그 경우는 재지 않았습니다.
+
+## 8. 속도는 어디서 나오나요? README의 Ruby 예제로 나눠 보았습니다
+
+README의 결과표 아래에는 이런 주석이 있습니다. "generated ports are multithreaded (they use `available_parallelism`), so whole-app speedups scale with the machine's thread count." 그렇다면 14배 중 얼마가 언어 덕이고 얼마가 병렬화 덕일까요?
+
+`examples/fuzzy-dedupe-rb`는 이름 400개에서 편집 거리 2 이하인 쌍을 찾습니다. `find_duplicates`는 한 번 불리고 그 안에서 `levenshtein`이 79,800번 불립니다. 바깥 함수 하나만 옮기면 되므로 7장과 달리 브릿지를 한 번만 건넙니다. 같은 기록으로 포트 세 가지를 verify해 호출당 시간을 비교했습니다. 세 포트 모두 37/37(기록 1, 경계 사례 10, 파생 26)을 통과했습니다. 기록된 호출이 다섯 개보다 적어서 이 예제에는 홀드아웃이 없습니다.
+
+| 포트                                  | Rust 시간   | Ruby 대비  |
+| ------------------------------------- | ----------- | ---------- |
+| Ruby 원본                             | 1.31~1.44s  | 1배        |
+| Ruby 루프를 그대로 옮긴 Rust, 1스레드 | 73~82ms     | 약 18배    |
+| `reference/port.rs` 알고리즘, 1스레드 | 6.1~6.2ms   | 약 220배   |
+| `reference/port.rs` 그대로, 15스레드  | 0.63~0.73ms | 약 2,000배 |
+
+`reference/port.rs`는 두 가지를 더합니다. 하나는 알고리즘입니다. 두 문자열의 공통 접두사와 접미사를 먼저 잘라 내고 길이 차가 최대 거리보다 크면 편집 거리를 아예 계산하지 않습니다. 행 버퍼는 하나를 재사용합니다. 다른 하나는 `std::thread::scope`로 바깥 루프의 행을 스레드에 나눠 주는 병렬화입니다. 생성되는 크레이트에는 rayon 같은 병렬 라이브러리가 없고 스레드 분할은 포트 작성자가 직접 구현합니다.
+
+나눠 보면 Ruby 루프를 그대로 옮긴 단일 스레드 포트가 약 18배, 같은 단일 스레드에서 알고리즘 개선이 약 12배, 15스레드 병렬화가 약 9배를 더했습니다. 곱하면 약 2,000배가 됩니다. 앱 전체로는 1.37s에서 32ms로 43배였습니다. README의 14배(12스레드 i5-10500, Windows)보다 크게 나왔지만 기계와 OS가 달라 그 차이 중 스레드 수의 몫은 따로 재지 않았습니다.
+
+![fast-anything report 카드. fuzzy-rb 앱이 Ruby 1.37s에서 Rust 32ms가 되었고, fuzzy.find_duplicates는 호출당 1986배, 37/37 호출 검증, CPU 시간 37배라고 적혀 있습니다.](/static/images/2026-11-30-fast-anything-architecture/report-fuzzy-rb.svg)
+
+`TASK.md`가 에이전트에게 "Make it fast"를 지시하므로 알고리즘 개선도 이 도구가 의도한 결과입니다. verify가 결과가 같은지 확인하니 규칙 위반도 아닙니다. 다만 README의 배수를 Rust가 Ruby보다 그만큼 빠르다는 뜻으로 읽으면 안 됩니다. 그대로 옮긴 포트의 배수는 18배 정도였고 7장처럼 호출이 잦고 입력이 크면 그 18배도 브릿지 비용에 깎입니다.
+
+## 9. 코드 읽는 추천 순서
+
+1. `skills/fast-anything/SKILL.md`: 33줄입니다. 에이전트가 따르는 루프와 금지 사항이 전체 설계를 요약합니다.
+2. `src/pipeline.rs`: `go` 흐름과 `enable` 관문(`slower_hint`, `too_cheap_hint`)이 있습니다.
+3. `src/backend.rs`: 홀드아웃(312행)과 기록 재생, 생성 크레이트의 빌드 설정입니다.
+4. `src/ruby.rs`: 기록용 한 줄을 파일에 붙였다 되돌리는 `record`, 교체 블록을 만드는 `shim`이 있습니다.
+5. `src/ruby/runner.rb`: `cmd_profile`(TracePoint), `describe`(Prism 판정), `edges`와 `derive`(경계 사례), `cmd_verify`가 한 파일에 있습니다.
+6. `src/native.rs`: C 진입점 접착 코드와 NaN 태그(`FLOATS`)입니다.
+7. `examples/fuzzy-dedupe-rb/reference/port.rs`: 도구가 기대하는 좋은 포트의 모습입니다.
+
+## 10. 인상적인 설계 포인트
+
+**1. 에이전트에게 보이지 않는 호출이 있습니다.** 기록 다섯 개 중 하나를 숨기고 거기서 틀려도 값은 알려 주지 않습니다. 에이전트가 테스트 값에 맞춰 결과를 끼워 맞추는 일을 설계 단계에서 막습니다.
+
+**2. 맞아도 느리면 켜지 않습니다.** 결과 일치는 필요조건일 뿐이고 호출당 원본보다 느리면 켜지지 않습니다. 대신 "호출자를 옮기라"는 다음 행동을 알려 줍니다.
+
+**3. 원본을 지우지 않습니다.** 원래 `def`는 그대로 있고 교체 블록만 붙었다 떨어집니다. 환경 변수 하나로 원본을 돌릴 수 있어서 의심스러우면 바로 비교할 수 있습니다.
+
+**4. 명세를 따로 쓰지 않습니다.** 5장에서 본 것처럼 새로 만든 입력은 원본이 답하는 것만 시험하므로, 원본의 동작이 그대로 명세가 됩니다.
+
+**5. 못 옮기는 이유를 말해 줍니다.** ✗마다 이유가 붙고 스킬은 에이전트에게 순수한 로직을 모듈로 떼어 내라고 제안하게 합니다. 7장의 Rails 게임에서 가장 큰 개선(Expert 보드 기준 70배)도 이 제안을 따른 리팩터링에서 나왔습니다.
+
+## 11. 주의해서 볼 지점
+
+**1. 증명이 아니라 기록된 호출에 대한 테스트입니다.** 검사는 기록된 호출과 거기서 만든 경계·파생 사례에 한정됩니다. scan에 넘기는 명령이 실제 사용을 대표해야 하고 스킬도 테스트 스위트가 아니라 대표 작업량으로 돌리라고 적습니다.
+
+**2. Ruby와 Rails에서는 대상이 좁습니다.** 인스턴스 메서드는 지금 지원하지 않고 Active Record 객체는 기록되지 않습니다. 이번 Rails 앱에서는 메서드의 89%가 첫 판정에서 빠졌습니다. [Rails 요청 계층 측정](/kb/2026-09-28-request-layers)의 목록 API처럼 요청 CPU의 대부분이 Active Record라면, 그 부분은 이 도구로 옮길 수 없습니다.
+
+**3. 브릿지 비용은 입력이 클수록 커집니다.** Ruby는 호출마다 인자 전체를 JSON으로 직렬화합니다. 큰 배열을 자주 넘기는 함수는 Rust 계산이 빨라도 이득이 줄어듭니다. 7장에서는 계산 1.13µs에 브릿지 약 17.8µs가 붙었습니다.
+
+**4. 배포 환경에서 따로 빌드해야 합니다.** 생성된 크레이트의 설정에는 "Built for the machine that runs it: .fast/lib is rebuilt per machine, never shipped."라고 적혀 있고 `target-cpu=native`로 빌드합니다. Rails 앱을 Docker 이미지로 배포한다면 배포 서버와 같은 OS, 아키텍처, CPU에서 라이브러리를 빌드해 넣어야 합니다. 라이브러리가 없으면 교체 블록이 `Fiddle::DLError`를 조용히 삼키고 Ruby 코드로 돌아가므로, 빠진 사실을 알아채기 어렵습니다.
+
+**5. 결과표의 배수에는 여러 몫이 섞여 있습니다.** 8장처럼 언어, 알고리즘, 병렬화의 몫이 곱해진 값입니다. 스레드 수가 다른 기계에서는 다른 숫자가 나옵니다.
+
+**6. 변화가 매우 빠릅니다.** 공개 8일 만에 커밋 255개가 쌓였습니다. 판정 기준(예: 인스턴스 메서드 미지원)은 "for now"라고 적혀 있어 바뀔 수 있습니다.
+
+## 12. 결론
+
+처음 질문에 답하면, 이번 Rails 앱에 fast-anything을 그대로 돌려서는 옮길 함수가 거의 나오지 않았습니다. 메서드 대부분이 인스턴스 메서드이고 모듈 함수도 Active Record 객체를 주고받기 때문입니다. 이런 구조의 Rails 코드라면 결과가 비슷할 것입니다. 옮기려면 먼저 평범한 데이터를 받는 함수로 로직을 떼어 내야 하는데, 이번 지뢰찾기 게임에서는 배열과 인덱스 계산으로 다시 쓴 그 리팩터링만으로 순수 Ruby 기준 70배가 빨라졌습니다. Rust 포트는 그 위에서 함수 기준으로 2.6배 더 빨라졌고 앱 전체로는 노이즈와 구분되지 않았습니다.
+
+그래서 Rails에서 이 도구가 쓸모 있는 부분은 두 가지입니다. scan은 핫스팟을 정확히 짚어 주는 프로파일러입니다. verify는 원본 Ruby와 Rust 포트가 같은 결과를 내는지 실제 호출로 확인하는 차등 테스트입니다. 다만 Active Record 코드를 평범한 데이터 함수로 바꾸는 리팩터링 자체는 이 도구가 검증하지 않으므로, 7.3처럼 따로 비교해야 합니다. 반대로 fuzzy dedupe처럼 한 번 불려 CPU를 오래 쓰는 순수 함수라면 언어, 알고리즘, 병렬화가 곱해져 큰 배수가 나옵니다. 어느 쪽인지는 scan의 판정과 브릿지를 몇 번 건너는지로 미리 가늠할 수 있습니다.
+
+## 13. 기존 글과의 관계
+
+| 대상                                                         | 공통점                                            | fast-anything과의 차이                                                                                                                       |
+| ------------------------------------------------------------ | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Craft Anything](/kb/2026-11-29-craft-anything-architecture) | 에이전트가 만들고 도구가 원본과 대조해 채점합니다 | Craft Anything은 화면을 스크린샷으로 비교합니다. fast-anything은 함수 하나의 입력과 출력을 기록된 호출로 비교합니다.                         |
+| [Rails 추상화 비용 측정](/kb/2026-09-01-framework-magic-tax) | Ruby가 느린지, 무엇이 느린지를 잽니다             | 그 글은 같은 API를 프레임워크 유무로 나눠 비교했습니다. 이 글은 Rails 앱의 순수 로직 하나를 Ruby, 리팩터링한 Ruby, Rust로 나눠 비교했습니다. |
+| [Rails 요청 계층 측정](/kb/2026-09-28-request-layers)        | Rails 요청 시간이 어디에 쓰이는지 봅니다          | 목록 API 요청 CPU의 70%가 Active Record라는 결과가 이 글의 결론과 이어집니다. fast-anything은 그 부분을 옮길 수 없습니다.                    |
+| [Active Record 해부](/kb/2026-09-29-activerecord-anatomy)    | 객체를 만드는 비용을 측정합니다                   | 그 글은 Active Record 안에서 비용을 줄였습니다. 이 글은 객체를 아예 쓰지 않는 함수로 바꿨을 때의 차이를 쟀습니다.                            |
+
+---
+
+> 분석 일자: 2026-11-30
+> 대상 커밋: `c3e3dc5` (fast-anything 0.9.1, 2026-11-29)
+> 저장소: https://github.com/EL4CTEO/fast-anything (MIT)
+> 측정 환경: Apple M5 Pro(15코어), macOS 27.2, Ruby 4.0.6(Homebrew), Rust 1.96. fast-anything은 소스에서 release 빌드. Rust 포트는 `--agent` 대신 이 글을 쓰던 Claude Code 세션이 작성했고 7장 포트는 단일 스레드입니다.
+> 실습 대상: pdobb/minesweeper_alliance `19ed13e`(MIT, Rails 8.1.4.1). 앱은 띄우지 않았고, 정적 판정은 앱 코드에 그대로, 연쇄 열기는 DB 없이 다시 만든 코드에 돌렸습니다. fuzzy dedupe는 `examples/fuzzy-dedupe-rb`를 그대로 썼습니다.
+
+_Claude Code와 함께 작성됨_
