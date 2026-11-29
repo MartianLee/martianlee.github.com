@@ -56,6 +56,18 @@ craft-anything-cli --clean-room rebuild https://martianlee.github.io/projects "R
 
 ![왼쪽은 martianlee.github.io/projects 원본, 오른쪽은 Craft Anything이 Clean room으로 만든 첫 빌드의 1440px 첫 화면입니다. 사막 일러스트 배경의 PROJECTS 제목, Things I've built 문구, Apps & tools 목록의 Hanji.md, More Munch 항목까지 거의 똑같습니다.](/static/images/craft-anything/rebuild-first-build.webp)
 
+이 실행에서 AI가 어디에 있었는지도 짚어 둘 만합니다. 빌더는 Craft Anything이 자식 프로세스로 띄운 별도의 Claude Code였습니다.
+
+```text
+craft-anything-cli rebuild …             ← 이 글을 쓰던 Claude Code 세션이 실행
+ ├─ 엔진: 원본 촬영(Study), 빌드 촬영과 채점(Check)   ← AI 없음
+ └─ claude -p --output-format stream-json …         ← 빌더(Build, Refine)
+      └─ craft-anything MCP 서버
+           rebuild_check, core_action_approve, core_person_ask …
+```
+
+빌더는 실행한 쪽과 컨텍스트를 공유하지 않습니다. 브리프와 캡처 폴더를 받아 일하고, 바깥과는 Craft Anything의 MCP 도구로만 통합니다. 자체 검사 여덟 번도 빌더가 `rebuild_check`를 스스로 부른 것이고, 점수는 엔진이 계산했습니다. 원래 사람이 앱에서 답하는 질문 카드와 승인 카드는 `--unattended` 옵션 때문에 자동으로 처리되었습니다. 질문에는 첫 번째 선택지가 골라지고, 규칙 밖 행동은 거절됩니다.
+
 중간에 빌더가 프로젝트 밖의 파일을 지우려 하자 승인 도구가 거절했고, 로그에는 "The builder was refused permission for deleting anything outside the project or the temp folder."라는 줄이 남았습니다. 8.1장에서 다룰 권한 장치가 실제로 동작한 장면입니다. 단계별 점수와 스크린샷은 6장의 시각화에서 직접 넘겨 볼 수 있습니다.
 
 ## 3. 한 문장으로 이해하기

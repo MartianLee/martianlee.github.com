@@ -56,6 +56,18 @@ The engine photographed the start page plus four more (/posts, /kb, /about, /pro
 
 ![On the left, the original martianlee.github.io/projects; on the right, the first 1440px screen of the first build Craft Anything made in Clean room. The PROJECTS title over a desert illustration, the line Things I've built, and the Hanji.md and More Munch entries under Apps & tools look almost identical.](/static/images/craft-anything/rebuild-first-build.webp)
 
+It is worth pinning down where the AI sat in this run. The builder was a separate Claude Code process that Craft Anything launched as a child.
+
+```text
+craft-anything-cli rebuild …             ← started by the Claude Code session writing this post
+ ├─ engine: photographs the original (Study), photographs and grades the build (Check)   ← no AI
+ └─ claude -p --output-format stream-json …         ← the builder (Build, Refine)
+      └─ craft-anything MCP server
+           rebuild_check, core_action_approve, core_person_ask …
+```
+
+The builder shares no context with whoever started the run. It works from the brief and the capture folder and reaches the outside only through Craft Anything's MCP tools. The eight self-checks were the builder calling `rebuild_check` itself; the engine computed the scores. The question and approval cards a person would normally answer in the app were handled automatically because of `--unattended`: questions get the first choice, and anything outside the rules is refused.
+
 Along the way the builder tried to delete files outside the project, the approval tool refused, and the log kept the line "The builder was refused permission for deleting anything outside the project or the temp folder." That is the permission layer from section 8.1 doing its job. The step-by-step scores and screenshots can be browsed in the visualization in section 6.
 
 ## 3. The One-Sentence Version
