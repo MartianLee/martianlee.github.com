@@ -1,0 +1,307 @@
+---
+slug: '2026-12-06-forma-architecture'
+title: 'Forma Analysis: Does Giving an Agent a Small Language Instead of Blender Make 3D Modeling Better?'
+crawlertitle: 'Forma Analysis: Does Giving an Agent a Small Language Instead of Blender Make 3D Modeling Better?'
+summary: 'Forma is a pure-Rust engine built to take over the 3D mesh modeling that agents used to do through headless Blender. It packs a small pipe-based language, mesh checks on every part with per-call automatic rollback, and four MCP tools into one binary. This post compares it with Blender 5.3 on the same tasks, recomputes the README benchmark from its stored logs, and shows that the benchmark grader passes a part with its bolt holes missing.'
+date: 2026-12-06 21:00:00 +0900
+categories: posts
+tags:
+  [
+    'forma',
+    '3d-modeling',
+    'blender',
+    'rust',
+    'mcp',
+    'benchmark',
+    'claude-code',
+    'ai-agent',
+    'architecture',
+  ]
+topic: software-engineering
+stage: budding
+author: MartianLee
+kind: note
+shortTitle: 'Forma'
+---
+
+## 1. Why Forma?
+
+Forma is a 3D mesh modeling engine released on December 2, 2026 (UTC). It passed 10,000 stars in four days (10,861 as of December 6). The version is 0.4.5 and the license is GPL-3.0-or-later. Of its 138 commits, 107 were authored under the names `wrong-nebula` and `Nebula`, and the other 31 under 14 other names.
+
+The README's first table explains why it exists. The usual way for an agent to build a 3D model is to hand a `bpy` Python script to Blender running headless, and Forma was built to take over that job. According to the README, Forma starts 77–89× faster than Blender, uses 3.49× fewer output tokens, installs 530× smaller and passes 16.4 points more often.
+
+This post measures those numbers again, one at a time. Blender 5.3 was installed to build the same part with both tools, and the README benchmark was recomputed from the logs left in the repository. Along the way it turned out that the benchmark grader also passes a part with none of its bolt holes. The installation, measurements and experiments were carried out by the Claude Code session writing this post, at the author's direction.
+
+## 2. In one sentence
+
+**Forma** is **a Rust binary that builds 3D meshes with a small pipe-based language, checks the mesh when a part is registered in the scene, and on failure rolls back to the state before the `eval` call**.
+
+| Question                   | Forma's answer                                                                                                                                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What does it build?        | Polygon meshes. Primitives such as boxes, cylinders and solids of revolution, plus booleans (union, difference, intersection), bevels and subdivision.                                            |
+| How do you use it?         | The `Forma-Pipe` language, which chains operations onto shapes with pipes, as in `box(4,2,0.4) \| cut(cyl(0.5,1))`.                                                                               |
+| What does it check?        | When a part is registered in the scene: watertightness, non-manifold edges and vertices, boundary edges, winding, NaN coordinates and empty results. Degenerate faces and volume are tallied too. |
+| What if a check fails?     | In the default strict mode it drops the whole `eval` call, restores the snapshot taken before it and says why. The CLI exits with code 3.                                                         |
+| How does an agent connect? | Through the four MCP tools (`eval`, `inspect`, `tx`, `export`) served by the separate `forma-mcp` binary, or the CLI. There is also an npm WASM package, `forma-3d`.                              |
+| Is it a port of Blender?   | No. The Forma developers wrote the mesh kernel, booleans, preview renderer and file I/O from scratch. Only `.blend` export calls Blender.                                                         |
+
+The README and repository description call Forma a "Pure-Rust Rewrite of Headless Blender". In practice it is not ported Blender code but a separate engine that covers part of Blender's mesh modeling work. Photorealistic rendering, rigging and animation are out of scope in the ROADMAP and handled by other repositories in the same organization.
+
+## 3. What it looks like in use
+
+The README's first example is a flange: a rectangular plate with five holes.
+
+```text
+flange = box(4, 2, 0.4)
+  | cut(cyl(0.5, 1))
+  | cut(cyl(0.25, 1), at=[(-1.4,-0.5,0), (-1.4,0.5,0), (1.4,-0.5,0), (1.4,0.5,0)])
+```
+
+Running `forma eval --out flange.glb flange.forma` returns a summary like this within a few milliseconds.
+
+```text
+OK [7.43ms] parts=1
+- flange: V=330 F=676 WT=ok NM=0 B=0 g=5 vol=2.576 bbox=[-2.00,-1.00,-0.20]..[2.00,1.00,0.20] size=[4.00,2.00,0.40]
+  tags: back(2) bottom(174) front(2) left(2) right(2) side(320) top(174)
+diff: +flange (vol=2.576)
+```
+
+`WT=ok` means the mesh is closed and `NM=0` means it has no non-manifold edges. `g=5` is the genus, the number of holes, which is right for five drilled holes. The volume of 2.576 is about 0.16% off the hand-calculated 2.572 because each cylinder is approximated with a 32-sided polygon. The same binary also draws the preview PNG, with no GPU.
+
+![Four-view render of the flange drawn by Forma itself. Top left is the front view, top right the side view, bottom left the top view showing the large center hole and four small holes near the corners, and bottom right an isometric view.](/static/images/forma/flange-quad.webp)
+
+Next, a deliberately broken input. Cutting with a box larger than the part leaves nothing behind.
+
+```text
+ERR: line 1: invariant violation on 'b': empty result: no geometry is left ... (auto-rolled back)
+```
+
+The exit code is 3 and the scene returns to where it was before that `eval` call. The unit of rollback is a call, not a single operation. If the first line of a call builds a part successfully and the second line fails, the first line's part disappears too. The agent learns at once why it failed and that the scene is back where it was before the call.
+
+## 4. Repository layout and size
+
+There are seven crates and about 56,000 lines of Rust (counted at analysis commit `20fd619`), with 289 `#[test]` functions.
+
+| Crate          | Lines  | Role                                                                           |
+| -------------- | ------ | ------------------------------------------------------------------------------ |
+| `forma-core`   | 29,831 | Mesh kernel, booleans, invariant checks, scene and snapshots, renderer, export |
+| `forma-print`  | 15,779 | Manufacturability checks for 3D printing (excluded from the default build)     |
+| `forma-lang`   | 6,175  | `Forma-Pipe` parser and executor                                               |
+| `forma-mcp`    | 1,319  | stdio JSON-RPC MCP server                                                      |
+| `forma-cli`    | 923    | The `forma` command                                                            |
+| `forma-wasm`   | 852    | The npm package `forma-3d`                                                     |
+| `forma-server` | 757    | Optional HTTP server                                                           |
+
+It has almost no external dependencies. The core uses only four crates: `serde`, `serde_json`, `thiserror` and `smallvec`. Everything from booleans, the renderer and PNG compression to glTF, STEP and 3MF export and GLB, OBJ and STL import is implemented inside the repository. The largest file in `forma-core` is `boolean.rs` (3,940 lines), followed by `ops.rs` (2,594) and `export.rs` (1,919).
+
+There are documents written for agents too: `SKILL.md`, `llms.txt`, `AGENTS.md`, a GBNF grammar for constrained decoding with local LLMs (`grammar/forma_pipe.gbnf`), and `forma spec`, which prints the language reference.
+
+## 5. The journey of one script
+
+A single `eval` goes through these steps.
+
+```mermaid
+flowchart LR
+  S["Save snapshot<br/>(Arc reference per part)"] --> P["Parse<br/>Forma-Pipe"]
+  P --> O["Compute pipe operations<br/>box, cut, bevel..."]
+  O --> I{"Check on part registration<br/>WT, NM, winding direction, NaN, empty"}
+  I -->|every statement passes| C["Commit<br/>return diff summary"]
+  I -->|any statement fails| R["Roll back to pre-call snapshot<br/>return reason"]
+```
+
+`eval` takes a snapshot before running the script and runs the checks when each pipe result is registered in the scene (`set_part`). The scene (`Scene`, line 153 of `scene.rs`) holds parts as a `BTreeMap<String, Arc<CachedPart>>`, so a snapshot shares the mesh bodies instead of copying them. The part map and undo history are cloned, so it is not free, but it is far lighter than copying whole meshes. The scene also manages named snapshots and an undo stack, and the MCP `tx` tool exposes them (checkpoint, rollback, undo, reset) to the agent.
+
+On commit it returns a diff summarizing parts that were added or removed or whose volume or face count changed. The last line of the output in section 3, `diff: +flange (vol=2.576)`, is that diff.
+
+## 6. How does Forma handle boolean failures?
+
+In mesh modeling, boolean operations cause trouble more often than anything else. When two faces lie on the same plane or curved surfaces barely touch, floating-point error produces meshes with holes or flipped faces. The header comment of `boolean.rs` says the approach was inspired by "Mesh Arrangements for Solid Geometry" by Zhou et al. (SIGGRAPH 2016) and lists eight steps. In short:
+
+1. Normalize both meshes into a shared unit cube so tolerances do not depend on part size.
+2. Build an AABB (axis-aligned bounding box) BVH over the triangles and pick out only those that overlap the other mesh.
+3. Leave non-overlapping triangles unsplit and only classify them as inside or outside. Ray parity comes first; if the ray grazes an edge it tries a second ray, and if that is still ambiguous it falls back to the winding number.
+4. Split overlapping triangles only against the few triangles of the other mesh that actually overlap them.
+5. Weld vertices, remove T-junctions and snap seams.
+6. If the result is bad on a grazing curved seam, nudge and scale the operand slightly and retry. The header comment says two attempts, but the code (line 3025) lists four perturbations, and the last two add a tiny rotation as well.
+
+Eight cases a kernel might struggle with were run with `--strict`. The two that Forma rejected also went through Blender 5.3's MANIFOLD boolean solver.
+
+| Case                                         | Forma                                                         | Blender 5.3 (MANIFOLD)                                          |
+| -------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------- |
+| Union of two boxes sharing a face            | Correct (volume 2.000)                                        |                                                                 |
+| Pocket cut flush with the top face           | Correct (volume 3.500)                                        |                                                                 |
+| Difference with a cylinder tangent to a side | Correct (no change, volume 4.000)                             |                                                                 |
+| Difference with a barely grazing sphere      | Correct                                                       |                                                                 |
+| 13 overlapping holes                         | Correct (merged into one slot, g=1)                           |                                                                 |
+| Union of two identical boxes                 | Correct (volume 1.000)                                        |                                                                 |
+| Union of two spheres touching at one point   | Rejected and rolled back (exit code 3, `non-manifold result`) | Two separate shells returned (exit code 0)                      |
+| A cylinder minus an identical cylinder       | Rejected and rolled back (exit code 3, `empty result`)        | A GLB with no mesh returned (one warning log line, exit code 0) |
+
+The first six cases all produced closed meshes, and the four box cases that can be checked by hand had the right volume too. The difference lies in the last two. Neither Blender result is really wrong: subtracting a cylinder from itself is mathematically empty, and two spheres touching at a point can be read as two separate shells. What differs is the policy. Blender accepts empty results and multiple shells and returns exit code 0. Forma's strict mode demands a non-empty solid closed in one piece and reports a failure. For an agent that only sees exit codes and output, Forma is the one that stops it before it exports an empty mesh.
+
+## 7. What does it return to the agent?
+
+The MCP server has only four tools.
+
+| Tool      | What it does                                                                                                          |
+| --------- | --------------------------------------------------------------------------------------------------------------------- |
+| `eval`    | Runs a script. Give paths in `out` and it exports the result as well                                                  |
+| `inspect` | Shows scene invariants, part features and lint results. `topic` gives syntax help for less common features            |
+| `tx`      | Saves a snapshot (`checkpoint`), restores it (`rollback`), undoes the last run (`undo`) or clears the scene (`reset`) |
+| `export`  | Exports to several paths at once                                                                                      |
+
+Syntax for features such as deformation, curves, UVs and remeshing stays out of the base schema and appears only when the agent calls `inspect(topic=...)`. This progressive disclosure keeps the description an agent must read up front small.
+
+How small is the schema really? Counting the `tools/list` response the same way the repository's own script does (`research/scripts/bench_efficiency.py`: whitespace-free JSON, tiktoken `o200k_base`) gives **1,006 tokens**. Of those, 750 belong to `eval` alone, because the whole language reference sits in its description. The documents disagree on the number.
+
+| Source                                         | Stated value                            |
+| ---------------------------------------------- | --------------------------------------- |
+| `llms.txt`, `docs/how-to/connect-ai-agents.md` | 721 tokens                              |
+| `docs/explanation/architecture.md`             | 723 tokens (within an 800-token budget) |
+| README                                         | 900 tokens                              |
+| Measured (`20fd619`)                           | **1,006 tokens**                        |
+
+The current schema is larger than all three and over the documents' own 800-token budget. The descriptions seem to have grown with new features while the numbers in the docs stayed at old values. For reference, in the section 9 experiment the first model call took 5,687 input tokens in sessions with only the four Forma tools and 7,093 in sessions with Claude Code's four built-in tools (Bash, Read, Write, Edit). Both sessions had the same system prompt, so most of the 1,406-token gap can be attributed to the tool definitions.
+
+The responses are short as well. The 20 `eval` responses Claude got in the section 9 experiment had the same format as the output in section 3, with a median length of 183 tokens (range 170–344).
+
+## 8. Rereading the README benchmark
+
+The README's results table comes from 12 models solving 6 tasks. The 79.1% `bpy` pass rate, the 95.5% Forma pass rate and the 294,661 vs 84,551 output tokens all come from it. The raw data is in `bench/results/`, and recomputing it with the same filter (12 models, reasoning `low`, 67 pairs) reproduces the README numbers exactly.
+
+First, what does the table measure? `bench/eval_matrix.py` gives a model a system prompt and a task and takes back **a single code block**. The harness runs and grades that code, and if it fails, asks again with the error or grader diagnostics attached. Up to three attempts at fixing it make up the README's Pass@3. Agent sessions that choose MCP tools and carry scene state forward are not in this table. So the gap in the table mixes the language, the engine, the prompt, the diagnostic messages and the number of retries.
+
+Broken down by task, the picture changes.
+
+| Task                | Pairs compared | First-response pass (`bpy`) | First-response pass (Forma) | Final pass (`bpy`) | Final pass (Forma) |
+| ------------------- | -------------- | --------------------------- | --------------------------- | ------------------ | ------------------ |
+| `flange_plate`      | 12             | 10                          | 10                          | 11                 | 12                 |
+| `pipe_tee`          | 11             | 9                           | 9                           | 9                  | 11                 |
+| `hex_nut`           | 11             | **5**                       | **3**                       | 9                  | 9                  |
+| `pedestal_bowl`     | 11             | 4                           | 4                           | 8                  | 10                 |
+| `beveled_enclosure` | 11             | 8                           | 11                          | 9                  | 11                 |
+| `subdiv_mug`        | 11             | **1**                       | **8**                       | 7                  | 11                 |
+| Total               | 67             | 37                          | 45                          | 53                 | 64                 |
+
+On first responses, 15 pairs passed with Forma only and 7 with `bpy` only. Of the 8 pairs by which Forma leads, 7 come from the mug task alone. The flange, pipe tee and pedestal bowl tie on first-response passes, and `bpy` actually does better on the hex nut. The mug asks for smoothly subdivided curves and an attached handle, and Forma has one-line operations such as `subsurf` and `tube`. A comment in `eval_matrix.py` also says these six tasks deliberately include "the 2 hardest Turn-1 bpy tasks". So this table alone does not support the general claim that a shorter language reduces errors. The output-token totals also sum 113 model responses for `bpy` and 95 for Forma, so they mix language length with a difference in the number of responses.
+
+Next, the grader. `bench/verify.py` passes a mesh if it is watertight and matches the reference on bbox, chamfer distance and normal consistency, with a volumetric IoU of at least 0.80. The grader computes volumetric IoU on a 24×24×24 grid over the box enclosing both meshes. For the flange the X spacing is about 0.18, so a bolt hole of radius 0.25 covers one or two cells. Here is how it grades four deliberately wrong flanges.
+
+| Wrong flange                       | IoU   | `verify.py` verdict                          |
+| ---------------------------------- | ----- | -------------------------------------------- |
+| All 4 bolt holes missing           | 0.881 | **Pass**                                     |
+| Bolt hole radius 0.25 → 0.15       | 0.914 | **Pass**                                     |
+| Bolt holes moved inward            | 0.778 | Fail (normal consistency also below the bar) |
+| A plain plate with no holes at all | 0.793 | Fail (normal consistency also below the bar) |
+
+![On the left, a correct flange with all five holes. On the right, a flange with only the center hole and none of the four bolt holes. The benchmark grader passes both.](/static/images/forma/grader-compare.webp)
+
+A part without bolt holes cannot take bolts, so it fails functionally, but by volume it overlaps the answer by 88%. Raising the grid to 64³ gives an IoU of 0.889, still a pass. A finer grid does not change the verdict; volume overlap alone cannot filter out a part missing its bolt holes. Both tools were graded by the same grader, so the README comparison is not meaningless. But "pass" does not mean "built to spec".
+
+So the section 9 experiment uses a separate, task-specific functional grader. It slices the mesh at z = −0.15, 0 and 0.15 and compares the number, centers and radii of the holes in each cross-section to the spec (tolerance 0.03). It was first checked that three correct meshes pass and all four wrong meshes above fail. This grader has gaps too. It looks at only three cross-sections, so a mesh with thin caps closing both ends of each hole could pass, and it does not check whether holes are round or whether the part is a single piece. It would need more checks to serve as a general grader.
+
+## 9. Giving the same task to Claude Code
+
+The README benchmark exchanges code blocks, so agent sessions that use MCP tools were run separately: Claude Code headless (`claude -p`), with the model fixed to `claude-sonnet-5-5`.
+
+| Condition       | bpy side                                                                                                         | Forma side                              |
+| --------------- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Available tools | Bash, Read, Write, Edit (runs the `blender` command)                                                             | Only the four Forma MCP tools (no Bash) |
+| First request   | The benchmark's `flange_plate` task text as is, plus: check the result yourself and save a GLB to the given path | Same                                    |
+| Second request  | In the same session: "change the bolt hole radius from 0.25 to 0.2 and add two 0.2 holes at (0, ±0.75)"          | Same                                    |
+| Repetitions     | 10 sessions                                                                                                      | 10 sessions (alternating with bpy)      |
+
+User plugins and hooks were excluded (`--setting-sources project`) and only the specified MCP servers were attached (`--strict-mcp-config`). When that last option was left out in a pilot run, tool definitions from claude.ai connectors were attached late on the bpy side only, adding more than 70,000 input tokens. In agent comparisons, environment differences like this can easily flip the result. Grading used the functional grader from section 8.
+
+| Metric                                 | bpy    | Forma  |
+| -------------------------------------- | ------ | ------ |
+| Sessions passing the first request     | 8/10   | 10/10  |
+| Sessions passing the second request    | 8/10   | 10/10  |
+| Sessions passing both                  | 8/10   | 10/10  |
+| Tool calls per request (median)        | 1      | 2      |
+| Output tokens, first request (median)  | 934    | 522    |
+| Output tokens, second request (median) | 638    | 655    |
+| Output tokens, whole session (median)  | 1,548  | 1,153  |
+| Input tokens, first request (median)   | 15,091 | 11,958 |
+| Wall time, whole session (median)      | 20.0 s | 14.0 s |
+
+Medians are over each side's 10 sessions. Input tokens sum every model call during the first request, cache hits included. Session time adds up, over both requests, the time from sending a request to receiving the answer, and excludes grading. The 20 sessions came to $0.75 in API-equivalent cost in total ($0.42 for bpy, $0.34 for Forma). They ran on subscription auth, so this is not an actual bill.
+
+**Both failing bpy sessions had the same cause.** Launched with `blender --factory-startup`, the default scene holds a 2 m cube (`Cube`). Unless told otherwise, the glTF exporter exports every mesh in the scene regardless of selection (cameras and lights are left out by default). One session never cleared the scene, and another selected only its plate but exported without `use_selection=True`. The files held both the flange and the default cube, so they were 2.0 tall instead of 0.4, and in the benchmark grader both sessions' first-request files scored an IoU of 0.237 and failed. Remove the default cube from the files and regrade, and all four pass. The modeling was right; the export scope was wrong.
+
+The agents in the two failing sessions did check their work. Inside Blender they printed whether the plate object was manifold, its 4.0 × 2.0 × 0.4 size and its 2.573 volume, and reported success. But they checked the object in memory, not the exported file, and both said themselves that they had not re-imported the GLB to check it. Of the 20 bpy requests, only one (a second request in one session) re-imported the GLB to check it. The second request edited and reran the first script, so it inherited the same mistake.
+
+To be fair, the bpy system prompt in the repository's benchmark includes a line telling the model to start from an empty scene (`read_factory_settings(use_empty=True)`), and this experiment's prompt did not. With that line, both failures would most likely have been avoided. Put the other way, an agent using Blender has to be told about hidden default state like this in advance.
+
+**On the Forma side, a default handled the same situation.** On the second request, 7 of 10 sessions left the existing `flange` in place and created a new part such as `flange_mod`. The two parts overlapped and Forma issued a `PART_INTERSECTION` warning, but `eval` exports only the most recently modified part by default, so the output file was correct. The MCP server also starts with an empty scene, so nothing can slip in from the start. In short, the pass-rate gap in this experiment came from export-scope defaults rather than modeling skill. A comparison starting both sides from an empty scene with the same export scope was not run.
+
+**Rollback never happened.** `eval` saves a snapshot on every call, but this time all 20 passed on the first try and the agents never called `tx` or `export`. All ten sessions handled the second request by rewriting the one-line script from scratch. Asked to check their result, the agents called `inspect(lint)` right after `eval` in 19 of 20 cases. `eval` already runs lint, and both checks look at the in-memory scene, not the exported file. The flange is an easy task on which both tools already had high first-response pass rates in the stored logs. For rollback, Forma's key mechanism, to prove its worth, you need harder tasks where operations actually fail, and this experiment did not get that far.
+
+## 10. The numbers, measured
+
+The README's other numbers were measured on the same machine. Cold start is the time for a fresh process to build the flange and export it as GLB after one warm-up run, as the median of five runs.
+
+| Item                 | README           | Measured                                   |
+| -------------------- | ---------------- | ------------------------------------------ |
+| Blender install size | 953 MB           | 953 MB                                     |
+| Forma binary size    | about 1.7–1.8 MB | release 2.79 MB, LTO+strip profile 2.17 MB |
+| Cold start, Blender  | 1,306.8 ms       | 696.2 ms (602.9 ms for an empty script)    |
+| Cold start, Forma    | 15.3 ms          | 10.0 ms                                    |
+| Peak memory, Blender | 223 MB           | 266.7 MB                                   |
+| Peak memory, Forma   | 6.1 MB (macOS)   | 6.2 MB                                     |
+| MCP schema           | 900 tokens       | 1,006 tokens                               |
+
+The measured ratio is about 70×, the same order as the README table's (1,306.8 ÷ 15.3 ≈ 85×). Blender took 602.9 ms even for an empty script that only runs `import bpy`, and the flange script took 93 ms more. Those 93 ms include scene initialization, modeling and GLB export together. An agent pays 600-odd milliseconds of startup again every time it edits and reruns its script.
+
+To rule out a platform difference in binary size, Forma was also built on Linux (aarch64, Docker), but the LTO+strip profile came out at 2.17 MB, the same as macOS. The 1.7 MB figure went in with v0.4.1 on December 3, and the code has grown since. The "1.2 MB" in the repository description looks older still. In a repository taking dozens of commits a day, the numbers in the docs are not keeping up with the code.
+
+## 11. Design points worth noting
+
+**Failures roll back one call at a time.** Each `eval` call is a transaction. When a check fails the scene goes back to before that call, so the agent does not have to work out how much is broken; it just fixes the script it sent and sends it again. Snapshots share mesh bodies through Arc, so they are light.
+
+**Ambiguous results do not slip through quietly.** As the table in section 6 shows, on inputs where Blender returns an empty shape or several shells with exit code 0, Forma reports a failure. The export-scope default seen in section 9 points the same way. The judgment here is that a tool people use while watching a screen and a tool agents use with only exit codes and text need different defaults.
+
+**Responses carry what you need to judge the result.** One line of `eval` output includes whether the mesh is closed, the non-manifold edge count, the genus, the volume and the bounding box (bbox). Without writing a separate check script, an agent can see right away whether drilling five holes gave g=5.
+
+**Both the tools and the grammar are kept narrow.** Four tools and a short language are the same choice [archify](/kb/2026-09-12-archify-architecture) made for diagrams. Give an agent a narrow grammar instead of a general-purpose language and the number of ways it can go wrong shrinks.
+
+## 12. Things to watch out for
+
+**A benchmark "pass" is not a functional check.** As section 8 showed, the grader passes a part missing four bolt holes. Quote the pass-rate gap together with this and with the per-task breakdown.
+
+**The numbers in the docs have drifted from the code.** MCP schema tokens (721, 723, 900 vs a measured 1,006) and binary size (1.2, 1.7–1.8 vs a measured 2.17–2.79 MB). This looks more like docs lagging than a design flaw, but if numbers drive your adoption decision, measure them yourself.
+
+**Star growth is not good evidence.** Ten thousand stars in four days is unusually fast. This post judged only by code and measurement, not by star count.
+
+**The install instructions were not followed as written.** The README tells agents to read a remote `agent-setup.md` and install as it says. The hands-on work here used a source build pinned to a commit.
+
+**It is GPL-3.0.** If you link it as a library into a product you distribute, check the license first. Calling the CLI or MCP server as a separate process may be a different situation.
+
+## 13. Conclusion
+
+Of the README's numbers, speed and memory came out close when measured again. Starting a fresh process costs about 70× less, and memory stays around 6 MB. For agent work that edits and reruns a script many times, that difference is felt directly.
+
+The pass-rate gap needs careful reading. Recomputed from the stored logs, 7 of the 8 pairs by which Forma leads on first responses come from a single task, the mug. The flange and pipe tee tied on first-response passes, and `bpy` did better on the hex nut. The grader also passes a part with its bolt holes missing.
+
+In this post's agent experiment, 10/10 Forma sessions and 8/10 `bpy` sessions passed both requests. Forma used about 44% fewer output tokens on the first request and finished sessions 30% faster. The two failing `bpy` sessions came not from modeling but from hidden state, Blender's default scene and export scope; without the cube, their geometry was correct. Rollback never happened on this easy task, so this post could not confirm what it is worth.
+
+One last point. A flange missing four bolt holes is still closed and has no non-manifold edges, so it passes Forma's invariant checks as is. Invariant checks are good at telling whether a mesh is broken, but they do not say whether it is the part that was asked for. That check has to come from whoever knows the task, like the cross-section grader in this post. When asked what grounds there are to trust an agent's output, Forma offers the soundness of the geometry; whether it matches the spec still has to be checked by something else.
+
+## 14. How it relates to earlier posts
+
+| Subject                                                      | In common                                              | How Forma differs                                                                                                                                                      |
+| ------------------------------------------------------------ | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Craft Anything](/kb/2026-11-29-craft-anything-architecture) | A tool checks what an agent built                      | Craft Anything compares the finished screen to the original's screenshot pixel by pixel. Forma checks mesh invariants after every operation and rolls back on failure. |
+| [Truss](/kb/2026-12-06-truss-architecture)                   | Both ask what lets you trust an agent's output         | Truss verifies code with contracts and proof files. Forma checks a narrower, mechanical condition, geometric invariants, at every step.                                |
+| [archify](/kb/2026-09-12-archify-architecture)               | A small declarative language with deterministic output | archify does diagrams, Forma does 3D meshes. Both narrowed the grammar to suit agents.                                                                                 |
+| [fast-anything](/kb/2026-11-30-fast-anything-architecture)   | README claims rechecked by measurement                 | fast-anything's measured speedups were smaller than its README's. Forma's speed ratios held, but its benchmark grading had issues to point out.                        |
+
+---
+
+> Analysis date: 2026-12-06
+> Commit analyzed: `20fd619` (Forma 0.4.5, 2026-12-06)
+> Repository: https://github.com/wrong-nebula/forma (GPL-3.0-or-later)
+> Environment: Apple M5 Pro (15 cores), macOS 27.2.1, Rust 1.96, Blender 5.3.0 (Homebrew cask). Linux build in Docker `rust:1-slim` (rustc 1.100.1, aarch64). Grading with trimesh 5.2.2 and tiktoken 0.14.0 in a Python 3.12 venv.
+> Agent experiment: Claude Code 2.1.337 headless (`claude -p`), model `claude-sonnet-5-5`.
+
+_Written with Claude Code_
