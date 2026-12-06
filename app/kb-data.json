@@ -158,6 +158,17 @@
       ]
     },
     {
+      "id": "software-engineering",
+      "label": "Software Engineering",
+      "count": 4,
+      "slugs": [
+        "2026-06-05-markdown-source-of-truth",
+        "2026-10-23-godot-world-streaming-stutter",
+        "2026-12-06-forma-architecture",
+        "2026-12-06-truss-architecture"
+      ]
+    },
+    {
       "id": "devops-cloud",
       "label": "DevOps & Cloud",
       "count": 3,
@@ -165,16 +176,6 @@
         "2019-03-12-ssh-github",
         "2023-01-30-aws-imweb-domain",
         "2023-02-25-github-author-problem"
-      ]
-    },
-    {
-      "id": "software-engineering",
-      "label": "Software Engineering",
-      "count": 3,
-      "slugs": [
-        "2026-06-05-markdown-source-of-truth",
-        "2026-10-23-godot-world-streaming-stutter",
-        "2026-12-06-forma-architecture"
       ]
     },
     {
@@ -1098,6 +1099,10 @@
       {
         "slug": "2026-12-06-forma-architecture",
         "title": "Forma Analysis: Does Giving an Agent a Small Language Instead of Blender Make 3D Modeling Better?"
+      },
+      {
+        "slug": "2026-12-06-truss-architecture",
+        "title": "Truss: If Agents Commit Their Proofs Too, Can We Trust the Code They Write?"
       }
     ],
     "2026-09-28-request-layers": [
@@ -1124,10 +1129,26 @@
         "title": "Forma Analysis: Does Giving an Agent a Small Language Instead of Blender Make 3D Modeling Better?"
       }
     ],
+    "2026-12-06-truss-architecture": [
+      {
+        "slug": "2026-12-06-forma-architecture",
+        "title": "Forma Analysis: Does Giving an Agent a Small Language Instead of Blender Make 3D Modeling Better?"
+      }
+    ],
     "2026-11-30-fast-anything-architecture": [
       {
         "slug": "2026-12-06-forma-architecture",
         "title": "Forma Analysis: Does Giving an Agent a Small Language Instead of Blender Make 3D Modeling Better?"
+      },
+      {
+        "slug": "2026-12-06-truss-architecture",
+        "title": "Truss: If Agents Commit Their Proofs Too, Can We Trust the Code They Write?"
+      }
+    ],
+    "2026-06-01-spec-kit-vs-superpowers": [
+      {
+        "slug": "2026-12-06-truss-architecture",
+        "title": "Truss: If Agents Commit Their Proofs Too, Can We Trust the Code They Write?"
       }
     ]
   },
@@ -1494,7 +1515,13 @@
     "2026-12-06-forma-architecture": [
       "2026-09-12-archify-architecture",
       "2026-11-29-craft-anything-architecture",
+      "2026-12-06-truss-architecture",
       "2026-11-30-fast-anything-architecture"
+    ],
+    "2026-12-06-truss-architecture": [
+      "2026-11-29-craft-anything-architecture",
+      "2026-11-30-fast-anything-architecture",
+      "2026-06-01-spec-kit-vs-superpowers"
     ]
   },
   "postIndex": [
@@ -3398,6 +3425,25 @@
       "topic": "software-engineering",
       "stage": "budding",
       "summary": "Forma is a pure-Rust engine built to take over the 3D mesh modeling that agents used to do through headless Blender. It packs a small pipe-based language, mesh checks on every part with per-call automatic rollback, and four MCP tools into one binary. This post compares it with Blender 5.3 on the same tasks, recomputes the README benchmark from its stored logs, and shows that the benchmark grader passes a part with its bolt holes missing."
+    },
+    {
+      "slug": "2026-12-06-truss-architecture",
+      "title": "Truss: If Agents Commit Their Proofs Too, Can We Trust the Code They Write?",
+      "shortTitle": "Truss",
+      "date": "2026-12-06T09:00:00.000Z",
+      "tags": [
+        "truss",
+        "formal-verification",
+        "programming-language",
+        "rust",
+        "lean",
+        "claude-code",
+        "ai-agent",
+        "architecture"
+      ],
+      "topic": "software-engineering",
+      "stage": "budding",
+      "summary": "Truss is a programming language designed on the assumption that agents write the code. You declare what a function does as a contract, and every implementation commits a proof that it keeps the contract right next to its source. I installed it and ran everything from a provider swap to a deliberately weak contract to an agent writing its own proof, to see how far the idea of reviewing contracts instead of code actually holds."
     }
   ],
   "graph": {
@@ -3405,12 +3451,12 @@
       {
         "id": "tag:architecture",
         "label": "architecture",
-        "count": 41
+        "count": 42
       },
       {
         "id": "tag:ai-agent",
         "label": "ai-agent",
-        "count": 30
+        "count": 31
       },
       {
         "id": "tag:llm",
@@ -3435,7 +3481,7 @@
       {
         "id": "tag:claude-code",
         "label": "claude-code",
-        "count": 10
+        "count": 11
       },
       {
         "id": "tag:javascript",
@@ -3458,13 +3504,13 @@
         "count": 7
       },
       {
-        "id": "tag:rails",
-        "label": "rails",
-        "count": 6
-      },
-      {
         "id": "tag:rust",
         "label": "rust",
+        "count": 7
+      },
+      {
+        "id": "tag:rails",
+        "label": "rails",
         "count": 6
       },
       {
@@ -4765,8 +4811,24 @@
       {
         "source": "2026-12-06-forma-architecture",
         "target": "tag:architecture"
+      },
+      {
+        "source": "2026-12-06-truss-architecture",
+        "target": "tag:rust"
+      },
+      {
+        "source": "2026-12-06-truss-architecture",
+        "target": "tag:claude-code"
+      },
+      {
+        "source": "2026-12-06-truss-architecture",
+        "target": "tag:ai-agent"
+      },
+      {
+        "source": "2026-12-06-truss-architecture",
+        "target": "tag:architecture"
       }
     ]
   },
-  "generatedAt": "2026-12-06T16:13:57.171Z"
+  "generatedAt": "2026-12-06T20:45:39.940Z"
 }

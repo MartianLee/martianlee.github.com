@@ -1,0 +1,358 @@
+---
+slug: '2026-12-06-truss-architecture'
+title: 'Truss: If Agents Commit Their Proofs Too, Can We Trust the Code They Write?'
+crawlertitle: 'Truss: If Agents Commit Their Proofs Too, Can We Trust the Code They Write?'
+summary: 'Truss is a programming language designed on the assumption that agents write the code. You declare what a function does as a contract, and every implementation commits a proof that it keeps the contract right next to its source. I installed it and ran everything from a provider swap to a deliberately weak contract to an agent writing its own proof, to see how far the idea of reviewing contracts instead of code actually holds.'
+date: 2026-12-06 18:00:00 +0900
+categories: posts
+tags:
+  [
+    'truss',
+    'formal-verification',
+    'programming-language',
+    'rust',
+    'lean',
+    'claude-code',
+    'ai-agent',
+    'architecture',
+  ]
+topic: software-engineering
+stage: budding
+author: MartianLee
+kind: note
+shortTitle: 'Truss'
+---
+
+## 1. Why Truss?
+
+Truss is a programming language Bret Taylor published on November 30, 2026. The first commit landed a day earlier, on November 29, and that single commit added 5,810 files and 660,000 lines at once, so it was most likely developed privately before going public. As of December 6 it has 853 stars and 58 forks, all 22 commits are Bret Taylor's, and the license is Apache-2.0.
+
+The README contrasts Truss with existing languages like this:
+
+| Traditional programming language | Truss                                                                          |
+| -------------------------------- | ------------------------------------------------------------------------------ |
+| Optimize for human editing       | Optimize for human verification                                                |
+| Optimize for convenience         | Optimize for correctness                                                       |
+| Minimize human authoring time    | Spend tokens at authoring time to improve enduring correctness and performance |
+
+If agents rather than people write the code now, verification can go into the language even if writing gets more expensive. The README itself calls Truss "just a prototype," published to start a conversation.
+
+This blog has been running a thread on what to check agent-built work against. [Craft Anything](/kb/2026-11-29-craft-anything-architecture) compared against the pixels of the original screen, and [fast-anything](/kb/2026-11-30-fast-anything-architecture) compared against the inputs and outputs of recorded real calls. Truss swaps the reference for a **formal proof**. So if an agent writes the code and attaches a proof, can a person read only the contract instead of the code? This post installs Truss and runs it to answer that.
+
+## 2. In One Sentence
+
+**Truss** is **a language that makes you declare a function's behavior as a contract and commit, next to each implementation, a proof that it keeps that contract**. The package author pays for finding the proof once, and everyone who depends on it only replays the check.
+
+A test checks a handful of chosen inputs. A proof is the machine confirming that the implementation keeps the contract on **every** input the contract allows. Nobody writes the proof line by line: the compiler's prover searches for it, guided by hints in the code such as `invariant`, and saves the result as a `package.proof` file.
+
+| Concept         | Meaning                                                                                                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Contract        | A declaration bundling a function signature with `requires` (preconditions), `ensures` (guarantees), `terminates`, and `effects` (the memory it reads and writes). |
+| Provider        | A package that implements a contract. One contract can have several providers (e.g. `InlineMap` and `SortedMap` for `Map`).                                        |
+| `package.proof` | Evidence that a provider keeps its contract. `truss proof update` produces it, and it goes into the same commit as the source.                                     |
+| `bind`          | How an app picks a provider for a contract. The app's proof is built from the contract alone; the provider's proof is replayed at bind time.                       |
+| Self-hosting    | The compiler is written in Truss and compiles itself. The very first build comes from a bootstrap compiler written in Rust.                                        |
+
+Here is the README's example contract: a function that replaces one slot of a slice with a new value and returns the old one.
+
+```truss
+contract ReplaceElement {
+    function replace(words: &mutable Slice<UInt64>, index: UInt64, value: UInt64) -> UInt64
+        requires index < words.len
+        ensures result == old(words[index])
+            and snapshot(words) == update(old(snapshot(words)), index, value)
+        terminates
+        effects { read(words), write(words) }
+}
+```
+
+`old(...)` is the value on entry and `snapshot(words)` is the whole contents of the slice. The second `ensures` says that only slot `index` becomes `value` and every other slot stays the same.
+
+## 3. What Using It Looks Like
+
+Installing is one line in the repository: `sh tools/install-truss.sh <install dir>`. It builds the Rust bootstrap with cargo and then rebuilds the self-hosted compiler over several stages (section 9). The whole process took 1 minute 12 seconds on an Apple M5 Pro, and the installed toolchain is 57 MB.
+
+The `copy_prefix` example from chapter 10 of the language guide copies the input bytes to the front of the output.
+
+```truss
+function copy_prefix(input: &Slice<UInt8>, output: &mutable Slice<UInt8>) -> UnsignedWord
+    effects { read(input), write(output) }
+    requires input.len <= output.len
+    ensures result == input.len and same_bytes(output, 0, old(input), 0, result)
+    terminates
+{
+    let mutable copied: UnsignedWord = 0
+    while copied < input.len
+        invariant copied <= input.len and same_bytes(output, 0, old(input), 0, copied)
+        decreases to_natural(input.len) - to_natural(copied)
+    {
+        output[copied] = input[copied]
+        copied = copied + 1
+    }
+    copied
+}
+```
+
+Every loop needs an explicit `invariant` (what stays true on each iteration) and `decreases` (a quantity that shrinks each time). This code passed `truss check` in 0.03 seconds. Then I broke it in three places on purpose, and `check` rejected all three with exit code 4.
+
+| Breakage                                                  | Diagnostic                                                                       |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Loop body changed to `output[copied] = 0`                 | `main.truss:9:9: ... loop invariant is not preserved`, plus the broken invariant |
+| Loop condition `<` changed to `<=` (out-of-bounds access) | `main.truss:1:10: source verification failed to establish a proof obligation`    |
+| `decreases` line removed                                  | `terminating function needs a decreases clause on reachable loops`               |
+
+The first and third messages pinpoint the cause. The second only points at the function header (line 1) and doesn't say which obligation failed, so the message alone doesn't tell you it was an out-of-bounds access.
+
+## 4. Repository Layout and Size
+
+These are numbers I counted myself at commit `281b961`.
+
+| Part                                   | Location              | Size                     |
+| -------------------------------------- | --------------------- | ------------------------ |
+| Self-hosted compiler                   | `compiler/*.truss`    | 351 files, 110,212 lines |
+| Standard library                       | `library/**/*.truss`  | 126,889 lines            |
+| Rust bootstrap and independent checker | `bootstrap/**/*.rs`   | 235,138 lines            |
+| Lean audits                            | `verification/*.lean` | 35 files, 12,923 lines   |
+| Committed proofs                       | `package.proof`       | 424 files, about 4.0 MB  |
+
+Of the 351 compiler files, 206 have names starting with `package_proof_` or `proof_`. A large share of the compiler is about producing proofs and checking them again. The standard library covers collections, crypto, compress, archive, database (SQLite), encoding, network and more, and `programs/` holds example programs such as an HTTP client.
+
+There are pieces aimed at agents, too: an 8-line `AGENTS.md` at the root and a 38-line package-authoring skill at `skills/truss-package-author/SKILL.md`. The skill is copied along with the toolchain on install.
+
+## 5. From Contract to App Build
+
+The contract, the provider and the app are separate packages that different people can publish independently.
+
+```mermaid
+flowchart LR
+  C["Contract package<br/>contract Store"] --> P["Provider package<br/>implementation InlineStore"]
+  P -->|"truss proof update"| PF["package.proof<br/>(committed with the source)"]
+  C --> A["App<br/>requires Store<br/>bind Store to provider"]
+  PF -->|"pinned in the lock, replay only"| A
+  A -->|"truss check / build"| B["Executable"]
+```
+
+I followed this flow with the `checked-store` example from chapter 13 of the language guide. Its `Store.replace` contract is nearly the same as the README's, reading one slot and writing another. Acting as the provider author with only the contract in hand, I ran `truss proof update` and got a 673-byte proof that was byte-for-byte identical to the one in the repository. It is human-readable text (abridged):
+
+```text
+truss-proof-v1
+
+claim operation InlineStore.replace {
+  subject 7f230d5c...
+  root 69113a0a...
+  root eb15bd71...
+}
+
+witness logic-v2 69113a0a... for e7d05ac6... {
+  assume p0
+  left @0
+  right @0
+  chain-order @1 @2
+}
+```
+
+Then I broke the provider in three ways and ran `proof update` again. All three were rejected with exit code 4, and no proof file was written.
+
+| Broken implementation                                   | Diagnostic                                            |
+| ------------------------------------------------------- | ----------------------------------------------------- |
+| Writes to the slot it read (`place`) instead of `other` | `package.proof write frame differs from its contract` |
+| Returns the new `value` instead of the old one          | `package.proof result differs from its contract`      |
+| Returns the old value of the other slot (`other`)       | `package.proof result differs from its contract`      |
+
+## 6. How Are Proofs Reused?
+
+The README says checking a proof "can be an order of magnitude faster" than constructing it. I measured it on the standard library's sort package, `collections/sort`. The contract is 404 lines, the `inline` provider is 3,491 lines, and the provider proof is 1,523,605 bytes. Each figure is the median of three runs.
+
+| Task                                                                      | Time (median) |
+| ------------------------------------------------------------------------- | ------------- |
+| Delete the proof and search again (`truss proof update`)                  | 8.04 s        |
+| Check the committed proof, self-hosted compiler (`truss proof check`)     | 2.19 s        |
+| Check the committed proof, Rust bootstrap (`truss-bootstrap proof check`) | 0.26 s        |
+
+With the self-hosted compiler, checking was about 3.7× faster than searching. For this package that falls short of the README's 10×. Compared against the Rust bootstrap's check time instead, the same search is about 31× slower. All three re-searched proofs were byte-for-byte identical to the original. Proof search is deterministic, so the same source gives the same file no matter who runs it, and a Git diff shows only what changed.
+
+**Swapping the provider leaves the app's proof alone.** Chapter 13's `frame-check` example uses a `FrameLength` contract that reads a 2-byte length header. The original provider reads the high byte first; the alternative reads the low byte first. With the original provider bound, I exported the app's proof (`caller.proof`, 120 bytes). Then I changed only the `bind` line to the alternative provider, rebuilt, and checked it against the original `caller.proof`.
+
+```text
+$ truss-bootstrap check-provider frame-check --artifact alternate.release --pin ... \
+    --caller-evidence caller.proof --caller-pin ... --image frame-check
+replayed provider and caller evidence
+caller-sha256 d35d95c39095edcb72facd3e3a01e540388f8be20c63ad0baffe7888049150b8
+verified main and its linked borrowed calls
+```
+
+When I exported the app proof again with the new provider bound, it was byte-for-byte identical to the original `caller.proof`, and the original file passed verification together with the new provider. Because the app used only what the contract promised, a new implementation doesn't require proving the app again; the new provider only has its own proof checked.
+
+## 7. What Happens When the Contract Is Weak?
+
+A proof guarantees only what the contract says. To see this, I took the `replace` contract from section 2, dropped the second `ensures` (the slot gets the new value and the rest stay the same), and attached a provider that writes nothing.
+
+```truss
+contract Store {
+    function replace(words: &mutable Slice<UInt64>, index: UInt64, value: UInt64) -> UInt64
+        requires index < words.len
+        ensures result == old(words[index])
+        terminates
+        effects { read(words), write(words) }
+}
+
+implementation LazyStore of Store {
+    function replace(words: &mutable Slice<UInt64>, index: UInt64, value: UInt64) -> UInt64 {
+        words[index]
+    }
+}
+```
+
+Despite the name, `replace` changes nothing, yet `proof update` passed. The `write(words)` in `effects` **permits** writing; it doesn't require it. An app using this provider also passed `truss check`, and when run it exited with code 1 at the branch that checks `words[1] == 11`. The proof passed and the program was wrong.
+
+Things change, though, when the app writes down what it needs as an `ensures`. I gave the app a function guaranteeing that "after this call only slot 1 has changed, to 11." Against the weak contract, `check` rejected it with `postcondition is not established on every return`; against the original strong contract, it passed. A weak contract gets caught by static checking only when the app writes its expectations down as an `ensures`. Leave it to runtime checks, and you won't know until it runs.
+
+The experiments also ran into two limits of the proof language.
+
+- Even with the strong contract, asserting a single slot directly in the app, as in `proof { assert words[1] == 11 }`, failed. A guarantee that restated the contract's `snapshot(words) == update(...)` verbatim passed, so this checker apparently doesn't automatically pull one slot's value out of an equation over the whole slice. It's also possible I simply didn't find the right idiom.
+- Quantifiers accept only certain shapes. `forall(pair, values.len - 1, values[pair] <= values[pair + 1])` is accepted, but the mathematically identical `values[pair + 1] >= values[pair]` is rejected as a `malformed or unsupported proof expression`. A contract for "the index of the largest value" was likewise rejected when written as `values[index] <= values[result]` and accepted as `values[result] >= values[index]`. The language guide does say quantified predicates are limited to "affine" forms (conditions built only from linear expressions of the variables).
+
+## 8. Having an Agent Write the Proof
+
+If the README's premise holds, people write (or review) contracts, and agents write implementations and proofs. So I split the roles that way: I wrote the contract, and headless Claude Code (`claude -p`, Claude Opus 5.5) wrote the implementation and the proof.
+
+The task was `find_last`: return the position of the **last** element equal to `key`, or `None` if there isn't one. The standard library only has `find_byte`, which finds the first position, so there was nothing to copy directly.
+
+```truss
+contract FindLast {
+    // The last index that holds key, or None when no element equals key.
+    function find_last(source: &Slice<UInt64>, key: UInt64) -> Option<UnsignedWord>
+        effects { read(source) }
+        ensures match result {
+            Some(found) => exists(index, source.len, source[index] == key, found)
+                and forall(later, source.len - found - 1, source[found + 1 + later] != key),
+            None => forall(index, source.len, source[index] != key),
+        }
+        terminates
+}
+```
+
+The agent got this contract, a provider skeleton whose body was just `None`, the package-authoring skill and the repository path. I told it not to touch the contract and defined done as `proof update`, `proof check`, `truss-bootstrap proof check` and `proof inspect` all passing. Its tools were limited to reading and writing files and running `truss` commands.
+
+| Item                         | Result                                                                          |
+| ---------------------------- | ------------------------------------------------------------------------------- |
+| Outcome                      | Success; all four commands passed                                               |
+| Wall time                    | 6 min 20 s                                                                      |
+| Turns                        | 108                                                                             |
+| Output tokens                | 40,626 (14,420 of them thinking)                                                |
+| Input tokens read from cache | about 7.93 million                                                              |
+| Cost (at API prices)         | about $3.70                                                                     |
+| `truss proof update` runs    | 9 (6 failed), plus extra runs in a separate probe package to narrow down causes |
+| Final output                 | 50-line provider, 369-byte proof (3 individual claims)                          |
+
+The failures were the interesting part. Combining the agent's report with what I re-ran myself:
+
+1. **The most natural implementation didn't prove.** The first attempt scanned backward from the end of the array and returned the first `key` it met. I re-ran that same code, and neither compiler could produce a proof (`could not derive a required package.proof witness`, `could not prove an affine source obligation`). The agent's diagnosis was that the checker can't handle an invariant whose already-checked range grows from the back of the array toward the front.
+2. **The two compilers reportedly disagreed.** A version that called a helper inside a loop passed `proof update` and `proof check` on the self-hosted `truss`, but the Rust bootstrap rejected it with `stale or malformed evidence`. The agent fixed it by moving every call out of loops. (This one is from the agent's report; I didn't reproduce it.)
+3. **Some structures aren't supported yet.** Nested loops were rejected with `package.proof does not support these declarations yet`, and there is no `break` keyword.
+
+The final implementation is split into a function that finds the first match from the front (`scan_first`) and one that scans from there to the end, remembering the latest match (`last_from`). Each has its own contract and loop invariants, and no `proof` blocks were needed at all.
+
+```truss
+function find_last(source: &Slice<UInt64>, key: UInt64) -> Option<UnsignedWord> {
+    let first = scan_first(source, key)
+    if first < source.len {
+        let found = last_from(source, key, first)
+        Some(found)
+    } else {
+        None
+    }
+}
+```
+
+I checked the result separately. The contract and manifest matched the originals, and the four commands passed on my side too. A one-line variant that returns the first match instead of the last was rejected by `proof update`. In an app bound to this provider, I also confirmed at runtime that on `[5, 3, 5, 1, 7, 2]` it returns 2 for `5`, 5 for `2`, and `None` for `9`.
+
+What stands out is that **the prover, not the algorithm, decided the shape of the code**. A backward scan that matches near the end reads a few slots and stops; the final implementation, whenever there is a match, always reads to the end of the array. The contract talks about the result, not how many slots get read, so the proof doesn't notice the difference. I didn't time the two implementations.
+
+## 9. The Compiler's Verification Scope and Premises
+
+Even when the proofs pass at the source level, a compiler that translates incorrectly can still produce a wrong executable. Truss handles this in three layers.
+
+**Self-hosting fixed point.** The install script builds the Truss compiler with the Rust bootstrap (C0) to get C1, rebuilds with C1 to get C2, and rebuilds with C2 to get C3. It re-checks the compiler's own proofs with C2 in strict mode, and at the end compares C2 and C3 byte for byte with `cmp`. If they match, it has reached a fixed point: building again won't change the result.
+
+**Machine-code checks for selected functions.** `truss-bootstrap verify --image` compares one function's machine code in a linked executable against the approved source. Running it on `payload_fits` in `frame-check` printed its scope and premises:
+
+```text
+verified linked ARM64 body of payload_fits at __text+0x0..0xe4
+scope selected function's returns, traps, memory bounds, effects, and final borrowed memory
+premises valid call with zero-extended scalar arguments, enough aligned writable stack ...
+establishing these premises is the caller's responsibility
+```
+
+According to `docs/compiler/native-verification.md`, this check works only within the supported fragment, and when interpreting a whole closed program it follows at most 65,536 steps and 32 levels of nested calls.
+
+**Lean audits.** The 35 Lean files in `verification/` audit the proof rules and replay, some of the rules that lower the typed program to machine code, and runtime primitives, and the SHA-256 used for toolchain identities.
+
+The documentation spells out what these three layers leave uncovered. `docs/compiler/README.md` says that matching C2 and C3 is only a fixed point for those inputs. For the compiler to be correct, the typed program has to relate to the source and the machine code to the typed program, and the Rust checks and Lean audits cover only "selected" operations and "named" rules within that. The operating system and any unchecked lowering remain premises for trusting the executable. The README's "Truss brings verification all the way to code generation" should be read within that scope.
+
+## 10. Suggested Reading Order
+
+1. `README.md`: the language's intent and the `ReplaceElement` example on one screen.
+2. `skills/truss-package-author/SKILL.md`: 38 lines summarizing what each of contract, provider and app proves, and the publishing order.
+3. `docs/language/09-writing-contracts.md` and `10-proving-a-contract.md`: the basics of contracts and loop proofs, including the quantifier limits from section 7.
+4. `docs/language/13-reusing-proofs.md`: lets you walk through a provider swap and app-proof reuse yourself.
+5. `library/collections/sort/sort.truss`: how a real-sized contract is built from `model predicate` and `model lemma`.
+6. "Self-hosting and trust" in `docs/compiler/README.md`, and `native-verification.md`: the trust chain from section 9 and its scope.
+
+## 11. Design Points That Stand Out
+
+**1. Proofs go into the same commit as the source.** A proof is a release artifact, not a build cache. Search is deterministic, so the same source yields the same file, and changes show up in a Git diff.
+
+**2. It's clear who pays.** The package author searches for the proof once, and consumers only replay it. On the sort package the Rust checker took 0.26 seconds.
+
+**3. Proofs split at the contract boundary.** The app proves against the contract alone, so swapping the provider left the app's proof untouched (section 6). That looks like what formal verification needs in order to work across a large codebase, though this post only checked it on one small example.
+
+**4. It tries to make writing hard and reviewing easy.** It demands `invariant`, `decreases` and `effects` without exception. That's a burden for people, but the README argues it's an acceptable cost when agents do the writing.
+
+**5. The documentation names its own trust gaps first.** It doesn't hide what the fixed point means, the scope of the machine-code checks, or the operating system as a premise. Every `verify` output prints its scope and premises as well.
+
+## 12. Things to Watch Out For
+
+**1. A proof is only as strong as its contract.** With a weak contract, like `LazyStore` in section 7, a wrong implementation still passes. What people have to review moves from code to contracts; the review doesn't go away.
+
+**2. The proof language is still narrow and fussy.** In the few cases I tried, swapping the sides of the same comparison got it rejected, and I couldn't extract one slot's value from an equation over the slice. Whoever writes the contracts, human or agent, has to know which shapes the checker accepts.
+
+**3. The prover decides the shape of the code.** In section 8 the most natural implementation didn't prove, and the agent rewrote the code into a structure the checker accepts. If that changes the performance profile, the proof won't tell you unless the contract says something about it.
+
+**4. Diagnostics are uneven.** An invariant failure shows the line and the expression, but the out-of-bounds access only reported the function header.
+
+**5. Verification comes with premises.** The machine-code checks cover selected functions, the supported fragment and a bounded number of steps, and the operating system is trusted.
+
+**6. It's a prototype that changes daily.** December 4 alone saw 13 commits. The numbers in this post are as of `281b961`.
+
+**7. How much of this repository agents wrote is unknown.** The README only says it assumes agent-written code and doesn't explain how the compiler and library were built.
+
+## 13. Conclusion
+
+To answer the opening question: yes, when the contract is strong enough. The `find_last` contract in section 8 pins down a single answer, so once I'd read its 11 lines, I could leave the correctness of the agent's 50-line implementation to the proof. All four wrong implementations I tried were rejected, and swapping the provider left the app's proof untouched.
+
+But the person's job didn't disappear. First, reviewing a contract is harder than it sounds. The weak contract in section 7 was missing a single line, and it let through a `replace` that changes nothing. To see that gap you have to know that `write` in `effects` permits writing rather than requiring it. Second, contracts say nothing about performance or readability. The agent reshaped the code into whatever the prover would accept, and the result always reads to the end. Third, the proof language is still narrow enough that sometimes you can't write the contract you want as is.
+
+So today's Truss is a prototype that genuinely demonstrates "people review contracts instead of code," but only for correctness. One function took 6 minutes 20 seconds and about $3.70. With 6 of 9 `proof update` runs failing, a good share of that time most likely went into working around the prover's limits. It was a single run. The README's "spend tokens at authoring time" cost was real, and much of it looks like the kind that should shrink as the language matures.
+
+## 14. How This Relates to Earlier Posts
+
+| Subject                                                            | Checked against                      | What it guarantees                                                   | Who pays                                   |
+| ------------------------------------------------------------------ | ------------------------------------ | -------------------------------------------------------------------- | ------------------------------------------ |
+| [Craft Anything](/kb/2026-11-29-craft-anything-architecture)       | Pixels of the original screen        | What's visible on the compared screens                               | A screenshot comparison on every run       |
+| [fast-anything](/kb/2026-11-30-fast-anything-architecture)         | Inputs and outputs of recorded calls | The recorded calls and the edge cases derived from them              | Replaying recordings on every port         |
+| Truss                                                              | A formal proof                       | Every input the contract covers (nothing the contract leaves unsaid) | The author searches once, consumers replay |
+| [Spec Kit and Superpowers](/kb/2026-06-01-spec-kit-vs-superpowers) | A human-readable spec                | As much as the spec is read and followed                             | The reviewer's attention                   |
+
+The top three rows all answer the question of what to check agent-built work against. Moving down toward Truss, the guarantee widens, but people have to make the reference (pixels, recordings, contracts) more precise. You could say Truss's contracts are the spec-first development from the Spec Kit post turned into something a machine can check.
+
+---
+
+> Analysis date: 2026-12-06
+> Commit analysed: `281b961` (truss 1.0.0, 2026-12-04)
+> Repository: https://github.com/finiteloop/truss (Apache-2.0)
+> Test environment: Apple M5 Pro (15 cores), macOS 27.2, Rust 1.96. Installed from source with `tools/install-truss.sh`. Section 6 timings are medians of three runs.
+> Agent experiment: Claude Code 2.1.337 in headless mode (`claude -p`), Claude Opus 5.5. Tools were limited to reading and writing files and running `truss` commands, and it ran once.
+> Hands-on: section 3 uses chapter 10 of the language guide, sections 5 and 6 use chapter 13's `checked-store` and `frame-check`, and the sort timings use `library/collections/sort` as is. The contracts and providers in sections 7 and 8 were written for this post.
+
+_Written with Claude Code_
