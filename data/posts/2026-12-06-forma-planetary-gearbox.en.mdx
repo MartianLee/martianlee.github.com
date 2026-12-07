@@ -1,0 +1,162 @@
+---
+slug: '2026-12-06-forma-planetary-gearbox'
+title: 'Building a Planetary Gearbox in Forma: 5:1 Gears That Actually Mesh'
+crawlertitle: 'Building a Planetary Gearbox in Forma: 5:1 Gears That Actually Mesh'
+summary: 'One Forma script builds a complete 5:1 planetary gearbox: a sun gear, three planets, a ring gear, a carrier and a housing. The teeth were checked for collisions at 120 poses through a full turn, and you can spin the model yourself in the 3D viewer in this post.'
+date: 2026-12-06 23:00:00 +0900
+categories: posts
+tags: ['forma', '3d-modeling', 'gears', 'three-js', 'claude-code', 'ai-agent']
+topic: software-engineering
+stage: budding
+author: MartianLee
+shortTitle: 'Forma gearbox'
+---
+
+<GearboxViewer lang="en" />
+
+## 1. What is this?
+
+The model above is a planetary gearbox built with Forma, the engine covered in the [Forma analysis](/kb/2026-12-06-forma-architecture). The brass sun gear in the middle is the input and the rust-coloured carrier on top is the output: five turns of the input shaft make one turn of the output shaft. Drag to rotate the model, and use the buttons to cut the housing open or pull the parts apart.
+
+The earlier post was about measuring Forma's claims. This time the question was what Forma can actually build, so the subject had to be something whose mistakes are visible. Gears are a good test: if a tooth sits a little off, it digs into its neighbour, and the error shows the moment the gears turn. Claude Code wrote the Forma script at the author's request.
+
+| Item            | Value                                                                                         |
+| --------------- | --------------------------------------------------------------------------------------------- |
+| Script          | 44 lines with comments and blank lines (12 with each pipe on one line and no blanks)          |
+| Parts           | 8: `sun`, `planet_0..2`, `ring`, `carrier`, `housing`, `bolts`                                |
+| Faces           | 9,916; all 8 parts watertight with zero non-manifold edges                                    |
+| Evaluation time | about 71 ms for the whole assembly (median of 5, Apple M5 Pro)                                |
+| GLB size        | 282 KB                                                                                        |
+| First run       | All 8 parts passed before the label was added; the label text then needed one fix (section 7) |
+
+## 2. Why a planetary gearbox?
+
+A planetary set does not go together with arbitrary tooth counts. This one uses module 2 mm with 12 teeth on the sun, 18 on each planet and 48 on the ring, which meets the two assembly conditions below and gives a 5:1 reduction.
+
+| Condition                                           | Formula                | Here                |
+| --------------------------------------------------- | ---------------------- | ------------------- |
+| Planets touch the sun and the ring at the same time | Zr = Zs + 2·Zp         | 48 = 12 + 2·18      |
+| Three planets can sit at equal spacing              | (Zs + Zr) / 3 is whole | 60 / 3 = 20         |
+| Reduction with the ring held fixed                  | 1 + Zr / Zs            | 1 + 48 / 12 = **5** |
+
+The sun-to-planet centre distance is (12 + 18) × 2 mm / 2 = 30 mm, the ring's pitch diameter is 96 mm, and the housing flange is a 150 mm square.
+
+## 3. The full script
+
+```text
+m = 0.002          # module 2 mm
+h = 0.012          # face width
+a = 0.030          # sun-planet centre distance = (12 + 18) * m / 2
+
+sun = gear(12, m=m, h=h, z0=0)
+  | add(cyl(0.0045, 0.046, z0=-0.040))
+  | add(cyl(0.008, 0.006, z0=-0.046))
+  | mat("brass", color=(0.80,0.58,0.20), metallic=1, roughness=0.32)
+
+planet_0 = gear(18, m=m, h=0.011, bore=0.0034, z0=0.0005, rot=(0,0,10), at=(a, 0, 0))
+  | mat("steel", color=(0.78,0.79,0.81), metallic=1, roughness=0.28)
+planet_1 = gear(18, m=m, h=0.011, bore=0.0034, z0=0.0005, rot=(0,0,10), at=(a*cos(2*pi/3), a*sin(2*pi/3), 0))
+  | mat("steel", color=(0.78,0.79,0.81), metallic=1, roughness=0.28)
+planet_2 = gear(18, m=m, h=0.011, bore=0.0034, z0=0.0005, rot=(0,0,10), at=(a*cos(4*pi/3), a*sin(4*pi/3), 0))
+  | mat("steel", color=(0.78,0.79,0.81), metallic=1, roughness=0.28)
+
+_cutter = gear(48, m=m, h=0.030, z0=-0.009, rot=(0,0,3.75)) | scale(1.01, 1.01, 1)
+ring = cyl(0.060, h, z0=0, segs=96)
+  | cut(_cutter)
+  | cut(cyl(0.046, 0.030, z0=-0.009, segs=96))
+  | cut(cyl(0.0022, 0.02, z0=0.004, segs=16), at=[(0.0555*cos(k*pi/3+pi/6), 0.0555*sin(k*pi/3+pi/6), 0) for k in range(6)])
+  | mat("gunmetal", color=(0.22,0.23,0.25), metallic=0.85, roughness=0.45)
+
+housing = box(0.150, 0.150, 0.008, z0=-0.024)
+  | bevel(vertical, 0.018, segs=4)
+  | add(pipe(0.060, 0.050, 0.016, z0=-0.016, segs=96))
+  | add(cyl(0.050, 0.004, z0=-0.016, segs=96))
+  | add(cyl(0.010, 0.010, z0=-0.026))
+  | cut(cyl(0.0050, 0.06, z0=-0.05))
+  | cut(cyl(0.0045, 0.03, z0=-0.03), at=[(0.057, 0.057, 0), (-0.057, 0.057, 0), (-0.057, -0.057, 0), (0.057, -0.057, 0)])
+  | cut(text3d("5:1", height=0.007, depth=0.002), at=(0, -0.0675, -0.0168))
+  | mat("gunmetal_dark", color=(0.15,0.16,0.18), metallic=0.8, roughness=0.55)
+
+bolts = cyl(0.0042, 0.0035, segs=6, z0=h, at=[(0.0555*cos(k*pi/3+pi/6), 0.0555*sin(k*pi/3+pi/6), 0) for k in range(6)])
+  | bevel(top_rim, 0.0006)
+  | mat("black_oxide", color=(0.06,0.06,0.07), metallic=0.7, roughness=0.5)
+
+carrier = cyl(0.040, 0.005, z0=0.0125, segs=96)
+  | bevel(outer_rim, 0.0012, segs=2)
+  | cut(cyl(0.0065, 0.02, z0=0.005, segs=48), at=[(0.022*cos(k*2*pi/3+pi/3), 0.022*sin(k*2*pi/3+pi/3), 0) for k in range(3)])
+  | add(cyl(0.0030, 0.0125, z0=0.0005, segs=32), at=[(a*cos(k*2*pi/3), a*sin(k*2*pi/3), 0) for k in range(3)])
+  | add(cyl(0.007, 0.034, z0=0.0175, segs=48))
+  | cut(box(0.003, 0.004, 0.024, z0=0.028), at=(0, 0.0065, 0))
+  | mat("rust", color=(0.72,0.27,0.16), metallic=0.55, roughness=0.38)
+```
+
+`forma eval --scene --out gearbox.glb gearbox.forma` turns this file into a GLB. Part names become GLB node names, so the viewer finds each part by name. `_cutter` starts with `_`, which makes it a temporary that never lands in the scene.
+
+Three spots in the script are worth a look.
+
+- A single `gear(12, m=m, h=h)` builds an involute tooth profile. The pressure angle defaults to 20°, and every tooth is already thinned by 0.04 × module of backlash.
+- Passing several positions as a list comprehension, `at=[... for k in range(6)]`, places all six bolt heads, or cuts all six bolt holes, in one call.
+- `mat(...)` carries metalness and roughness straight into the GLB's PBR materials, so the viewer does no colouring of its own.
+
+## 4. How the ring gear was made
+
+Forma's `gear()` only makes external gears. There is no internal gear, the kind whose teeth point inward like a ring gear's, so the ring was made by subtracting a 48-tooth external gear from a cylinder. The teeth of the external gear become the spaces between the ring's teeth.
+
+Used as-is, the cutter leaves no radial clearance between tooth tips and the mating gear's roots. The cutter's tips (radius 50 mm) become the bottoms of the ring's tooth spaces, and the planet tips reach exactly 30 + 20 = 50 mm from the ring centre at their farthest. The same happens on the other side: the cutter's roots (45.5 mm) become the ring's tooth tips, and the planets' root circle also reaches out to 45.5 mm. Two adjustments fixed it.
+
+- The cutter was scaled up 1% in the radial direction (`scale(1.01, 1.01, 1)`). The space bottoms move out to 50.5 mm and the ring's tips back to about 45.96 mm, and the spaces get slightly wider, which adds backlash.
+- The ring's bore was trimmed once more with a 46 mm cylinder. That is the usual tip radius for an internal gear, one module inside the pitch circle (48 − 2 = 46 mm). It removes less than 0.05 mm and brings the gap between the ring tips and the planet roots to 0.5 mm.
+
+## 5. How the teeth were phased
+
+Correct tooth counts and centre distances are not enough: if a gear starts at the wrong angle, its teeth hit its neighbour's teeth head-on. Forma's `SKILL.md` says `gear()` puts its first tooth on +X, and that a mating gear with an even tooth count should be rotated by 180 / teeth. The `forma spec` output used while writing the script leaves this out, so a 12-tooth gear was exported and the angles of its tip vertices were measured. The result matches the docs: teeth are centred on the x axis and then every pitch after it, at 0°, 30°, 60° and so on.
+
+That gives three starting angles.
+
+- **Sun at 0°.** One sun tooth points at each planet position, 0°, 120° and 240° (120 ÷ 30 = 4).
+- **Planets at 10°.** An 18-tooth gear has a 20° pitch, so half a pitch puts a tooth space toward the sun. With an even tooth count, the outward side gets a space too.
+- **Ring cutter at 3.75°.** The 48-tooth cutter has a 7.5° pitch. Half a pitch points one of the cutter's spaces, which is a ring tooth, into each planet's outer space.
+
+Meshing in one still pose doesn't prove the gears keep meshing as they turn. So the sun was stepped from 0° to 357° in 3° increments, 120 poses in all. At each pose the carrier and planets were moved by the kinematics in section 6, and Forma's `clearance()` measured sun-to-planet and planet-to-ring. All 720 checks, six pairs per pose, came back `CLEAR`, with a smallest reported gap of 0.1 mm. The check was also tested the other way: with the planets started at 0° or 5° instead of 10°, the very first pose reports `INTERSECTING`.
+
+## 6. How the viewer drives it
+
+With the ring fixed and the sun at angle s, the gear ratios fix every other angle.
+
+| Part                                               | Angle  | Why                                                                    |
+| -------------------------------------------------- | ------ | ---------------------------------------------------------------------- |
+| Sun (input)                                        | s      | Turns at a steady rate                                                 |
+| Carrier (output)                                   | s / 5  | Zs / (Zs + Zr) = 12 / 60                                               |
+| Planet centres, orbiting                           | s / 5  | They ride on the carrier                                               |
+| Planet spin (fixed frame, from the starting phase) | −s / 3 | −(s − s/5) × 12/18 relative to the carrier, plus the carrier's own s/5 |
+
+The planets orbit in the same direction as the carrier while spinning the opposite way. The turn counter under the viewer shows the input-to-output ratio.
+
+One thing tripped up the viewer. When Forma exports a GLB, it merges identical meshes: the three planets share one mesh, and `planet_1` and `planet_2` are placed by node translations. The shared mesh's vertices are stored around `planet_0`'s position (x = 30 mm), not around the origin, so rotating the node as-is swings the planet in a wide circle around the origin instead of spinning it in place. After loading, the viewer computes each planet's centre and gives it its own pivot there. The viewer uses three.js, which the blog already ships, and shows a still render from Forma when WebGL isn't available.
+
+## 7. Limits of Forma found along the way
+
+The first run, before the label was engraved, passed Forma's invariant checks on all eight parts; adding the label failed once. These are the things that needed a workaround or are worth knowing.
+
+| Where                       | What happened                                                                                     | Workaround                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| No internal gears           | `gear()` only makes external gears                                                                | Subtract an external gear and trim the tips  |
+| `clearance()` output digits | Distances print to four decimals in metres, i.e. 0.1 mm                                           | Smaller differences don't show in the output |
+| Face contact                | Parts that merely touch, like the bolted ring and housing, report `INTERSECTING`                  | Fixed parts were left out of the check       |
+| `text3d()` font             | Only A–Z, 0–9, space and `- . _ :` are supported. The first label, `i = 5 : 1`, failed on the `=` | Changed the label to `5:1`                   |
+| Shared meshes in the GLB    | Identical parts share one mesh, with vertices kept at the first part's position                   | The viewer computes its own pivots           |
+
+## 8. Wrapping up
+
+The [Forma analysis](/kb/2026-12-06-forma-architecture) noted that Forma's invariant checks are good at catching broken meshes but say nothing about whether the part is the one you asked for. Gears are no exception. A planet started at 0° instead of 10° is still a closed, clean mesh, and it passes every invariant check. Whether the teeth actually mesh has to be checked separately.
+
+What was different this time is that the check could run inside Forma as well. A short Python file that generates a Forma script per pose and runs `clearance()` was enough, and all 120 poses finished in 4.5 seconds. Where the tool has nothing to offer, as with internal gears, the gap still has to be filled by working out the dimensions by hand, as was done here.
+
+---
+
+> Written: 2026-12-06
+> Subject: Forma 0.4.5, commit `20fd619` (https://github.com/wrong-nebula/forma, GPL-3.0-or-later)
+> Environment: Apple M5 Pro (15 cores), macOS 27.2.1, Rust 1.96. Mesh measurements with trimesh 5.2.2 in a Python 3.12 venv.
+> Viewer: three.js 0.185 (GLTFLoader, OrbitControls)
+
+_Written with Claude Code_

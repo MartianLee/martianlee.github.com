@@ -26,6 +26,7 @@ import DayRoutine from './viz/DayRoutine'
 import FoodMasses from './viz/FoodMasses'
 import TravelLanes from './viz/TravelLanes'
 import EmbodiedGoods from './viz/EmbodiedGoods'
+import GearboxViewer from './viz/GearboxViewer'
 import GridTiles from './viz/GridTiles'
 import FrameTimeline from './viz/FrameTimeline'
 import FrameLadder from './viz/FrameLadder'
@@ -60,6 +61,7 @@ export const components: MDXComponents = {
   FoodMasses,
   TravelLanes,
   EmbodiedGoods,
+  GearboxViewer,
   GridTiles,
   FrameTimeline,
   FrameLadder,
