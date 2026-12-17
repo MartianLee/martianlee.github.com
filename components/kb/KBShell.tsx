@@ -3,6 +3,8 @@
 import { useState, useEffect, ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import LanguageToggle from '@/components/LanguageToggle'
+import { kbNoteFromPath } from '@/lib/kb-href'
 
 interface KBShellProps {
   sidebar: ReactNode
@@ -18,6 +20,7 @@ export default function KBShell({ sidebar, main, context, statusBar, breadcrumb 
   const [contextOpen, setContextOpen] = useState<boolean | null>(null)
   const pathname = usePathname()
   const onGraph = pathname === '/kb/graph'
+  const onNote = kbNoteFromPath(pathname) !== null
 
   useEffect(() => {
     const isDesktop = window.matchMedia('(min-width: 768px)').matches
@@ -108,18 +111,21 @@ export default function KBShell({ sidebar, main, context, statusBar, breadcrumb 
           )}
         </div>
 
-        <button
-          onClick={() => {
-            setContextOpen(!contextOpen)
-            if (!contextOpen) setSidebarOpen(false)
-          }}
-          className="flex items-center gap-1.5 rounded px-1.5 py-0.5 transition-colors hover:bg-[var(--kb-accent-dim)] hover:text-[var(--kb-accent)]"
-        >
-          <span className="hidden sm:inline">Context</span>
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
-            <path d="M0 2.5A.5.5 0 0 1 .5 2h15a.5.5 0 0 1 0 1H.5a.5.5 0 0 1-.5-.5zm8 5a.5.5 0 0 1 .5-.5h7a.5.5 0 0 1 0 1h-7a.5.5 0 0 1-.5-.5zm0 5a.5.5 0 0 1 .5-.5h7a.5.5 0 0 1 0 1h-7a.5.5 0 0 1-.5-.5z" />
-          </svg>
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          {onNote && <LanguageToggle />}
+          <button
+            onClick={() => {
+              setContextOpen(!contextOpen)
+              if (!contextOpen) setSidebarOpen(false)
+            }}
+            className="flex items-center gap-1.5 rounded px-1.5 py-0.5 transition-colors hover:bg-[var(--kb-accent-dim)] hover:text-[var(--kb-accent)]"
+          >
+            <span className="hidden sm:inline">Context</span>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M0 2.5A.5.5 0 0 1 .5 2h15a.5.5 0 0 1 0 1H.5a.5.5 0 0 1-.5-.5zm8 5a.5.5 0 0 1 .5-.5h7a.5.5 0 0 1 0 1h-7a.5.5 0 0 1-.5-.5zm0 5a.5.5 0 0 1 .5-.5h7a.5.5 0 0 1 0 1h-7a.5.5 0 0 1-.5-.5z" />
+            </svg>
+          </button>
+        </div>
       </div>
 
       {/* Mobile backdrop */}

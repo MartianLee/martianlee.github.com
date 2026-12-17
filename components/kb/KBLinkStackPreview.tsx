@@ -1,18 +1,24 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import Link from 'next/link'
+import Link from '@/components/Link'
 import kbData from 'app/kb-data.json'
 import type { KBData, KBPostEntry } from '@/components/kb/types'
+import { kbNoteFromPath } from '@/lib/kb-href'
 
 const data = kbData as KBData
 
 interface KBLinkStackPreviewProps {
   currentSlug: string
+  lang: 'en' | 'ko'
   children: React.ReactNode
 }
 
-export default function KBLinkStackPreview({ currentSlug, children }: KBLinkStackPreviewProps) {
+export default function KBLinkStackPreview({
+  currentSlug,
+  lang,
+  children,
+}: KBLinkStackPreviewProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const [previewSlug, setPreviewSlug] = useState<string | null>(null)
 
@@ -37,10 +43,10 @@ export default function KBLinkStackPreview({ currentSlug, children }: KBLinkStac
       if (!href) return
 
       const url = new URL(href, window.location.origin)
-      const kbPrefix = '/kb/'
-      if (!url.pathname.startsWith(kbPrefix)) return
+      const note = kbNoteFromPath(url.pathname)
+      if (!note) return
 
-      const slug = decodeURIComponent(url.pathname.slice(kbPrefix.length))
+      const slug = decodeURIComponent(note.slug)
       if (!slug || slug === currentSlug) return
 
       if (!data.postIndex.some((note) => note.slug === slug)) return
@@ -134,7 +140,7 @@ export default function KBLinkStackPreview({ currentSlug, children }: KBLinkStac
 
             <iframe
               title={`KB preview: ${previewNote.title}`}
-              src={`/kb/preview/${previewNote.slug}`}
+              src={`${lang === 'ko' ? '/ko' : ''}/kb/preview/${previewNote.slug}`}
               className="h-full w-full border-0"
               loading="lazy"
             />

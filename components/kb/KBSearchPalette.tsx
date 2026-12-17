@@ -1,9 +1,11 @@
 'use client'
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import kbData from 'app/kb-data.json'
 import type { KBData, KBPostEntry } from '@/components/kb/types'
+import { useLanguage } from '@/components/LanguageProvider'
+import { resolveInternalHref } from '@/lib/kb-href'
 
 const data = kbData as KBData
 
@@ -65,6 +67,8 @@ const recentNotes: KBPostEntry[] = [...data.postIndex]
 
 export default function KBSearchPalette() {
   const router = useRouter()
+  const pathname = usePathname()
+  const { lang } = useLanguage()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState(0)
@@ -122,9 +126,9 @@ export default function KBSearchPalette() {
     (note: KBPostEntry | undefined) => {
       if (!note) return
       close()
-      router.push(`/kb/${note.slug}`)
+      router.push(resolveInternalHref(`/kb/${note.slug}`, pathname, lang))
     },
-    [close, router]
+    [close, router, pathname, lang]
   )
 
   const onInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {

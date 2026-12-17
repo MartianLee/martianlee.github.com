@@ -4,6 +4,8 @@ import Link from 'next/link'
 import type { LinkProps } from 'next/link'
 import { AnchorHTMLAttributes } from 'react'
 import { usePathname } from 'next/navigation'
+import { useLanguage } from './LanguageProvider'
+import { resolveInternalHref } from '@/lib/kb-href'
 
 const ExternalLinkIcon = () => (
   <svg
@@ -20,21 +22,6 @@ const ExternalLinkIcon = () => (
 )
 
 /**
- * Posts (`/posts`, `/ko/posts`) and the knowledge base (`/kb`) render the same
- * MDX, whose in-content cross-links are authored as `/kb/<slug>`. When a reader
- * is inside a blog post, a `/kb/` link would bounce them out into the KB view.
- * Keep them in their current section by rewriting the `/kb/` prefix to match it.
- * Slugs are shared across `/kb`, `/posts`, and `/ko/posts`, so it's a prefix swap.
- */
-function resolveInternalHref(href: string, pathname: string | null): string {
-  if (!href.startsWith('/kb/') || !pathname) return href
-  const rest = href.slice('/kb/'.length)
-  if (pathname.startsWith('/ko/posts/')) return `/ko/posts/${rest}`
-  if (pathname.startsWith('/posts/')) return `/posts/${rest}`
-  return href
-}
-
-/**
  * A link to a file of the export (an image, a PDF, a download) rather than to a page. next/link would prefetch such an href as a
  * route payload, and the static host answers that request with a 404 each time one scrolls into view.
  */
@@ -48,11 +35,12 @@ const CustomLink = ({
   ...rest
 }: LinkProps & AnchorHTMLAttributes<HTMLAnchorElement>) => {
   const pathname = usePathname()
+  const { lang } = useLanguage()
   const isInternalLink = typeof href === 'string' && href.startsWith('/')
   const isAnchorLink = typeof href === 'string' && href.startsWith('#')
 
   if (isInternalLink) {
-    const to = resolveInternalHref(href, pathname)
+    const to = resolveInternalHref(href, pathname, lang)
     if (isFileHref(to)) {
       return (
         <a href={to} {...rest}>

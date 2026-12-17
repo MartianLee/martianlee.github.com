@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from 'next/navigation'
 import { useLanguage } from './LanguageProvider'
+import { kbNoteFromPath } from '@/lib/kb-href'
 
 export default function LanguageToggle() {
   const { lang, setLang } = useLanguage()
@@ -10,20 +11,23 @@ export default function LanguageToggle() {
 
   const onKoPost = pathname.startsWith('/ko/posts/')
   const onEnPost = pathname.startsWith('/posts/') && !pathname.startsWith('/posts/page/')
-  // Highlight the language actually being shown: a post detail page reflects its
+  const kbNote = kbNoteFromPath(pathname)
+  // Highlight the language actually being shown: a post or KB note page reflects its
   // own language; elsewhere reflect the saved reading preference.
-  const active: 'en' | 'ko' = onKoPost ? 'ko' : onEnPost ? 'en' : lang
+  const active: 'en' | 'ko' = kbNote ? kbNote.lang : onKoPost ? 'ko' : onEnPost ? 'en' : lang
 
   const choose = (l: 'en' | 'ko') => {
     setLang(l) // remember the reading preference (drives post links elsewhere)
-    if (l === 'ko' && onEnPost) router.push('/ko' + pathname)
+    if (kbNote) {
+      if (l !== kbNote.lang) router.push(`${l === 'ko' ? '/ko' : ''}/kb/${kbNote.slug}`)
+    } else if (l === 'ko' && onEnPost) router.push('/ko' + pathname)
     else if (l === 'en' && onKoPost) router.push(pathname.replace(/^\/ko/, ''))
   }
 
   return (
     <div
       className="rh-lang font-mono text-xs"
-      title="Reading language (switches the article on post pages)"
+      title="Reading language (switches the article on post and note pages)"
     >
       <button
         type="button"
