@@ -61,11 +61,11 @@ export const climateCopy: Record<'en' | 'ko', ClimateStrings> = {
       capLine:
         'As Co-founder / CTO of TomorrowUse and the only engineer on a three-person team, I built carbon-measurement & offset products end-to-end: app, infra, and CI/CD.',
       role: 'Co-founder / CTO · TomorrowUse',
-      roleSub: '· 2021-2023 · product: Stepping',
+      roleSub: '· 2022-2023 · product: Stepping',
       globeCaption: 'Atmospheric CO₂, accumulating',
     },
     stats: [
-      { n: '~50', label: 'Cafe24 merchants subscribed' },
+      { n: '~50', label: 'Cafe24 merchants signed up · up to 10 paying' },
       {
         n: '1 dev',
         label: 'sole engineer on a team of 3 · app → infra → CI/CD · NestJS / Next.js full-stack',
@@ -74,7 +74,7 @@ export const climateCopy: Record<'en' | 'ko', ClimateStrings> = {
     ],
     whatIBuilt: {
       heading: 'What I built',
-      label: 'Case studies · TomorrowUse, 2021-2023',
+      label: 'Case studies · TomorrowUse, 2022-2023',
       sub: 'Co-founder / CTO and the only engineer on a three-person team. Each of these I designed, built, deployed, and shipped end-to-end.',
       upNext: '(upcoming)',
       cases: [
@@ -93,9 +93,9 @@ export const climateCopy: Record<'en' | 'ko', ClimateStrings> = {
           title: 'Carbon-neutral commerce: a Cafe24 subscription SaaS',
           desc: 'An EcoCart-inspired SaaS for Cafe24: customers subscribe, the widget auto-injects into product-detail & order-complete pages, and every item sold automatically purchases a 9.8 kg CO₂e offset. Payment SDK integration, infrastructure, and CI/CD automation.',
           tags: [
-            { label: '~50 merchants', kind: 'metric' },
+            { label: '~50 signups · 10 paying', kind: 'metric' },
             { label: '9.8 kg / item', kind: 'metric' },
-            { label: '~100 t CO₂e / mo', kind: 'metric' },
+            { label: 'peak ~100 t CO₂e / mo', kind: 'metric' },
             { label: 'payment SDK', kind: 'plain' },
             { label: 'self-built CI/CD', kind: 'own' },
           ],
@@ -103,8 +103,10 @@ export const climateCopy: Record<'en' | 'ko', ClimateStrings> = {
         {
           num: '03',
           title: 'Event-emissions offsetting (B2B)',
-          desc: "Measured the carbon emitted by companies' offline promotional events and sold offset credits matching the emissions, so customers could achieve a carbon-neutral event quickly and easily.",
+          desc: "Measured the carbon emitted by companies' offline promotional events and sold offset credits matching the emissions, so customers could achieve a carbon-neutral event quickly and easily. The largest deployment was an audience carbon-footprint survey tool I built alone for BLACKPINK's [BORN PINK] FINALE IN SEOUL with YG Entertainment (Gocheok Sky Dome, Sep 16-17, 2023): 2,070 concertgoers took part, according to YG's 2024 Sustainable Concert Report.",
           tags: [
+            { label: '2,070 respondents', kind: 'metric' },
+            { label: 'BLACKPINK · Gocheok Sky Dome', kind: 'plain' },
             { label: 'B2B', kind: 'plain' },
             { label: 'measurement → offset', kind: 'plain' },
           ],
@@ -122,7 +124,7 @@ export const climateCopy: Record<'en' | 'ko', ClimateStrings> = {
     },
     howItWorked: {
       title: 'How I built it',
-      body: 'As the only engineer on a three-person team, development speed mattered. I leaned on existing solutions and kept my focus on the business logic: emission factors licensed, payments through an SDK, and the widget deployed through the Cafe24 API without touching a single line of merchant code. The heart of the product I deployed myself: the application on PostgreSQL and AWS, with a CI/CD pipeline built on GitHub Actions. Prompt-engineering workflows from the early GPT-3 days (2021-2023) helped one person move fast.',
+      body: 'As the only engineer on a three-person team, development speed mattered. I leaned on existing solutions and kept my focus on the business logic: emission factors licensed, payments through an SDK, and the widget deployed through the Cafe24 API without touching a single line of merchant code. The heart of the product I deployed myself: the application on PostgreSQL and AWS, with a CI/CD pipeline built on GitHub Actions. Prompt-engineering workflows from the early GPT-3 days (2022-2023) helped one person move fast.',
       pills: [
         { label: 'LCA + licensed factors' },
         { label: 'Next.js / Nest.js' },
@@ -160,7 +162,7 @@ export const climateCopy: Record<'en' | 'ko', ClimateStrings> = {
     },
     cta: {
       label: 'Available',
-      heading: 'Open to senior / staff engineering roles, globally.',
+      heading: 'Open to senior product and full-stack engineering roles, globally.',
     },
   },
   ko: {
@@ -172,11 +174,11 @@ export const climateCopy: Record<'en' | 'ko', ClimateStrings> = {
       capLine:
         '내일의쓰임(TomorrowUse)의 공동창업자/CTO로서, 3인 팀의 유일한 개발자로 탄소 측정·상쇄 제품을 앱부터 인프라, CI/CD까지 혼자 만들어 출시했습니다.',
       role: 'Co-founder / CTO · TomorrowUse',
-      roleSub: '· 2021-2023 · 제품: Stepping',
+      roleSub: '· 2022-2023 · 제품: Stepping',
       globeCaption: '대기에 쌓이는 CO₂',
     },
     stats: [
-      { n: '~50', label: '구독한 Cafe24 가맹점' },
+      { n: '~50', label: '가입한 Cafe24 가맹점 · 유료 구독 최대 10팀' },
       {
         n: '1 dev',
         label: '3인 팀의 유일한 개발자 · 앱 → 인프라 → CI/CD · NestJS / Next.js 풀스택',
@@ -185,7 +187,7 @@ export const climateCopy: Record<'en' | 'ko', ClimateStrings> = {
     ],
     whatIBuilt: {
       heading: '만든 것들',
-      label: '케이스 스터디 · TomorrowUse, 2021-2023',
+      label: '케이스 스터디 · TomorrowUse, 2022-2023',
       sub: '3인 팀의 공동창업자/CTO이자 유일한 개발자로서, 아래 제품 모두를 설계부터 배포까지 직접 맡았습니다.',
       upNext: '(준비 중)',
       cases: [
@@ -204,9 +206,9 @@ export const climateCopy: Record<'en' | 'ko', ClimateStrings> = {
           title: '탄소중립 커머스: Cafe24 구독형 SaaS',
           desc: 'EcoCart에서 영감을 받은 Cafe24용 SaaS입니다. 고객이 구독하면 위젯이 상품 상세·주문 완료 페이지에 자동 삽입되고, 상품 1개가 팔릴 때마다 9.8kg CO₂e가 자동으로 상쇄 구매됩니다. 결제 SDK 연동, 인프라, CI/CD 자동화.',
           tags: [
-            { label: '~50 merchants', kind: 'metric' },
+            { label: '~50 signups · 10 paying', kind: 'metric' },
             { label: '9.8 kg / item', kind: 'metric' },
-            { label: '~100 t CO₂e / mo', kind: 'metric' },
+            { label: 'peak ~100 t CO₂e / mo', kind: 'metric' },
             { label: 'payment SDK', kind: 'plain' },
             { label: 'self-built CI/CD', kind: 'own' },
           ],
@@ -214,8 +216,10 @@ export const climateCopy: Record<'en' | 'ko', ClimateStrings> = {
         {
           num: '03',
           title: '행사 배출량 측정·상쇄 (B2B)',
-          desc: '기업이 여는 오프라인 프로모션 행사의 탄소 배출량을 측정하고, 그만큼의 상쇄권을 판매했습니다. 고객사가 탄소중립 행사를 쉽고 빠르게 열 수 있도록 도왔습니다.',
+          desc: '기업이 여는 오프라인 프로모션 행사의 탄소 배출량을 측정하고, 그만큼의 상쇄권을 판매했습니다. 고객사가 탄소중립 행사를 쉽고 빠르게 열 수 있도록 도왔습니다. 가장 큰 현장은 YG엔터테인먼트와 함께한 블랙핑크 [BORN PINK] FINALE IN SEOUL(고척스카이돔, 2023년 9월 16~17일)이었습니다. 관객용 탄소발자국 설문 도구를 혼자 만들었고, YG의 2024 지속가능공연보고서에 따르면 관객 2,070명이 참여했습니다.',
           tags: [
+            { label: '2,070 respondents', kind: 'metric' },
+            { label: 'BLACKPINK · Gocheok Sky Dome', kind: 'plain' },
             { label: 'B2B', kind: 'plain' },
             { label: 'measurement → offset', kind: 'plain' },
           ],
@@ -233,7 +237,7 @@ export const climateCopy: Record<'en' | 'ko', ClimateStrings> = {
     },
     howItWorked: {
       title: '어떻게 만들었나요?',
-      body: '개발자가 저 혼자인 3인 팀이라 개발의 속도가 중요했습니다. 기존의 솔루션을 활용하면서 비즈니스 로직에 집중했습니다. 배출계수는 라이선스로 확보하고, 결제는 SDK로 연동, 위젯은 Cafe24 API를 써서 가맹점 코드를 한 줄도 고치지 않고 배포했습니다. 대신 제품의 중심인 애플리케이션은 PostgreSQL과 AWS 위에 직접 배포하고, CI/CD 파이프라인도 GitHub Actions로 구축했습니다. GPT-3 초기 시절(2021-2023)의 프롬프트 엔지니어링 워크플로를 개발에 활용한 덕분에 혼자서도 빠르게 만들 수 있었습니다.',
+      body: '개발자가 저 혼자인 3인 팀이라 개발의 속도가 중요했습니다. 기존의 솔루션을 활용하면서 비즈니스 로직에 집중했습니다. 배출계수는 라이선스로 확보하고, 결제는 SDK로 연동, 위젯은 Cafe24 API를 써서 가맹점 코드를 한 줄도 고치지 않고 배포했습니다. 대신 제품의 중심인 애플리케이션은 PostgreSQL과 AWS 위에 직접 배포하고, CI/CD 파이프라인도 GitHub Actions로 구축했습니다. GPT-3 초기 시절(2022-2023)의 프롬프트 엔지니어링 워크플로를 개발에 활용한 덕분에 혼자서도 빠르게 만들 수 있었습니다.',
       pills: [
         { label: 'LCA + licensed factors' },
         { label: 'Next.js / Nest.js' },
@@ -271,7 +275,7 @@ export const climateCopy: Record<'en' | 'ko', ClimateStrings> = {
     },
     cta: {
       label: '이직 준비 중',
-      heading: '국내외 어디든 시니어 / 스태프 엔지니어 포지션에 열려 있습니다.',
+      heading: '국내외 어디든 시니어 프로덕트 엔지니어 / 풀스택 엔지니어 포지션에 열려 있습니다.',
     },
   },
 }

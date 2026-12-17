@@ -127,7 +127,7 @@ export const ui: Record<Lang, UIStrings> = {
     cv: 'CV ↗',
     footer: { location: 'Seoul · UTC+9' },
     masthead: {
-      eyebrow: 'Software Engineer @ UJET · ex-Founder/CTO · Seoul, open to global roles',
+      eyebrow: 'Software Engineer @ UJET · ex-Co-founder/CTO · Seoul, open to global roles',
       tagline: 'I move fast with AI — and keep the decisions that matter human.',
       viewProjects: '↓ View projects',
       writing: 'Posts',
@@ -138,7 +138,7 @@ export const ui: Record<Lang, UIStrings> = {
       writingIntro: 'I take large codebases apart and write down how they actually work.',
     },
     contact: {
-      open: 'Open to senior / staff engineering roles — globally.',
+      open: 'Open to senior product and full-stack engineering roles, globally.',
       email: 'Email ↗',
       seoul: 'It is {time} in Seoul (UTC+9).',
       mars: 'A message to Mars would take {d} right now.',
@@ -250,7 +250,7 @@ export const ui: Record<Lang, UIStrings> = {
     cv: '이력서 ↗',
     footer: { location: '서울 · UTC+9' },
     masthead: {
-      eyebrow: 'UJET 소프트웨어 엔지니어 · 전 창업자/CTO · 서울, 글로벌 채용 오픈',
+      eyebrow: 'UJET 소프트웨어 엔지니어 · 전 공동창업자/CTO · 서울, 글로벌 채용 오픈',
       tagline: 'AI로 빠르게 움직이되, 정말 중요한 결정은 사람의 몫으로 남깁니다.',
       viewProjects: '↓ 프로젝트 보기',
       writing: '글',
@@ -261,7 +261,7 @@ export const ui: Record<Lang, UIStrings> = {
       writingIntro: '거대한 코드베이스를 뜯어보고, 실제로 어떻게 동작하는지 기록합니다.',
     },
     contact: {
-      open: '시니어 / 스태프 엔지니어 포지션이라면 국내외 어디든 열려 있습니다.',
+      open: '시니어 프로덕트 엔지니어 / 풀스택 엔지니어 포지션이라면 국내외 어디든 열려 있습니다.',
       email: '이메일 ↗',
       seoul: '서울은 지금 {time}입니다(UTC+9).',
       mars: '지금 화성에 메시지를 보내면 {d} 걸립니다.',
