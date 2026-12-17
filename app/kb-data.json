@@ -116,7 +116,7 @@
     {
       "id": "backend-architecture",
       "label": "Backend Architecture",
-      "count": 10,
+      "count": 11,
       "slugs": [
         "2026-04-18-bloom-filter-membership-check-at-scale",
         "2026-04-18-redisbloom-signup-architecture",
@@ -127,7 +127,8 @@
         "2026-10-07-hyperframes-architecture",
         "2026-11-04-lemo-opuscar-architecture",
         "2026-11-29-craft-anything-architecture",
-        "2026-11-30-fast-anything-architecture"
+        "2026-11-30-fast-anything-architecture",
+        "2026-12-16-chatwoot-architecture"
       ]
     },
     {
@@ -1110,6 +1111,10 @@
       {
         "slug": "2026-11-30-fast-anything-architecture",
         "title": "fast-anything: How Much Faster Does a Rails App Get When Its Slow Function Moves to Rust?"
+      },
+      {
+        "slug": "2026-12-16-chatwoot-architecture",
+        "title": "Chatwoot: How Close Is an Open-Source Support Desk to a Contact Center?"
       }
     ],
     "2026-09-01-framework-magic-tax": [
@@ -1122,6 +1127,10 @@
       {
         "slug": "2026-11-30-fast-anything-architecture",
         "title": "fast-anything: How Much Faster Does a Rails App Get When Its Slow Function Moves to Rust?"
+      },
+      {
+        "slug": "2026-12-16-chatwoot-architecture",
+        "title": "Chatwoot: How Close Is an Open-Source Support Desk to a Contact Center?"
       }
     ],
     "2026-09-12-archify-architecture": [
@@ -1532,6 +1541,10 @@
       "2026-11-29-craft-anything-architecture",
       "2026-11-30-fast-anything-architecture",
       "2026-06-01-spec-kit-vs-superpowers"
+    ],
+    "2026-12-16-chatwoot-architecture": [
+      "2026-09-28-request-layers",
+      "2026-09-29-activerecord-anatomy"
     ]
   },
   "postIndex": [
@@ -3471,6 +3484,24 @@
       "topic": "software-engineering",
       "stage": "budding",
       "summary": "Truss is a programming language designed on the assumption that agents write the code. You declare what a function does as a contract, and every implementation commits a proof that it keeps the contract right next to its source. I installed it and ran everything from a provider swap to a deliberately weak contract to an agent writing its own proof, to see how far the idea of reviewing contracts instead of code actually holds."
+    },
+    {
+      "slug": "2026-12-16-chatwoot-architecture",
+      "title": "Chatwoot: How Close Is an Open-Source Support Desk to a Contact Center?",
+      "shortTitle": "Chatwoot",
+      "date": "2026-12-16T14:00:00.000Z",
+      "tags": [
+        "chatwoot",
+        "customer-support",
+        "contact-center",
+        "ruby-on-rails",
+        "open-source",
+        "ai-agent",
+        "architecture"
+      ],
+      "topic": "backend-architecture",
+      "stage": "budding",
+      "summary": "Chatwoot is an open-source customer support platform known as an alternative to Intercom and Zendesk. Over the past year it gained phone support and kept adding AI agent features. I read the code to trace a message from arrival to reply, see how conversations and calls reach agents, and follow how AI and people split the work. Then I checked what it has and what it lacks when viewed as a contact center product."
     }
   ],
   "graph": {
@@ -3478,12 +3509,12 @@
       {
         "id": "tag:architecture",
         "label": "architecture",
-        "count": 42
+        "count": 43
       },
       {
         "id": "tag:ai-agent",
         "label": "ai-agent",
-        "count": 32
+        "count": 33
       },
       {
         "id": "tag:llm",
@@ -3516,13 +3547,13 @@
         "count": 10
       },
       {
-        "id": "tag:coding-agent",
-        "label": "coding-agent",
-        "count": 7
-      },
-      {
         "id": "tag:open-source",
         "label": "open-source",
+        "count": 8
+      },
+      {
+        "id": "tag:coding-agent",
+        "label": "coding-agent",
         "count": 7
       },
       {
@@ -4862,8 +4893,20 @@
       {
         "source": "2026-12-06-truss-architecture",
         "target": "tag:architecture"
+      },
+      {
+        "source": "2026-12-16-chatwoot-architecture",
+        "target": "tag:open-source"
+      },
+      {
+        "source": "2026-12-16-chatwoot-architecture",
+        "target": "tag:ai-agent"
+      },
+      {
+        "source": "2026-12-16-chatwoot-architecture",
+        "target": "tag:architecture"
       }
     ]
   },
-  "generatedAt": "2026-12-07T16:18:10.392Z"
+  "generatedAt": "2026-12-17T01:30:09.445Z"
 }

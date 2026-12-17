@@ -1,0 +1,257 @@
+---
+slug: '2026-12-16-chatwoot-architecture'
+title: 'Chatwoot: How Close Is an Open-Source Support Desk to a Contact Center?'
+crawlertitle: 'Chatwoot: How Close Is an Open-Source Support Desk to a Contact Center?'
+summary: 'Chatwoot is an open-source customer support platform known as an alternative to Intercom and Zendesk. Over the past year it gained phone support and kept adding AI agent features. I read the code to trace a message from arrival to reply, see how conversations and calls reach agents, and follow how AI and people split the work. Then I checked what it has and what it lacks when viewed as a contact center product.'
+date: 2026-12-16 23:00:00 +0900
+categories: posts
+tags:
+  [
+    'chatwoot',
+    'customer-support',
+    'contact-center',
+    'ruby-on-rails',
+    'open-source',
+    'ai-agent',
+    'architecture',
+  ]
+topic: backend-architecture
+stage: budding
+author: MartianLee
+kind: note
+shortTitle: 'Chatwoot'
+---
+
+> **This is an analysis of a competitor's product.** Chatwoot could compete with the product of the company I work for. I have never contributed to the Chatwoot project, and this post is not part of any contribution. It draws only on the public repository and pricing pages.
+
+## 1. Why Chatwoot?
+
+Chatwoot is a customer support platform that brings web chat, email, WhatsApp, Instagram and other channels into one screen. Its repository describes it as an alternative to Intercom, Zendesk and Salesforce Service Cloud. The repository dates from August 2019 and, as of December 16, 2026, has 41,557 stars and 10,156 forks.
+
+It started as a chat-first help desk, but phone and AI work stands out in the past year of commits. A Voice Channel landed in December 2025, and in October and November 2026 alone, 31 commits with `(voice)` in the title were merged. Captain, the paid AI feature set, appears in 169 commit titles.
+
+Add phone support and AI agents to a help desk and it starts to look like a contact center product. This note walks through Chatwoot's structure and checks how much of what a contact center needs is actually in the code. Everything here comes from reading the code. I did not run the app or measure it under load.
+
+## 2. In One Sentence
+
+**Chatwoot** is **a Rails monolith that gathers messages from many channels into one conversation model, then broadcasts what happens in each conversation as events that drive notifications, automation, AI and reports**.
+
+| Concept      | Meaning                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| Account      | A tenant, meaning one customer company. Most tables carry an `account_id`.                                          |
+| Inbox        | Where inquiries arrive. Each inbox is tied to one channel, such as `Channel::Whatsapp` or `Channel::Email`.         |
+| Conversation | An exchange with one customer. Its status is `open`, `pending`, `snoozed` or `resolved`.                            |
+| Message      | One entry in a conversation. Customer messages, agent replies, private notes and status changes all use this model. |
+| Captain      | The umbrella name for the paid AI features: Assistant answers customers, and Copilot helps human agents.            |
+
+## 3. Repository Layout and Size
+
+I counted these at commit `72d6ab4a`.
+
+| Part                            | Location          | Size                                      |
+| ------------------------------- | ----------------- | ----------------------------------------- |
+| Ruby code under the MIT license | `app/`, `lib/`    | 1,105 files, about 72,000 lines           |
+| Ruby code under a paid license  | `enterprise/`     | 638 files, about 38,000 lines             |
+| Ruby tests                      | `spec/`           | 1,176 files, about 190,000 lines          |
+| Front end (excluding tests)     | `app/javascript/` | 1,320 Vue components, about 240,000 lines |
+| Database                        | `db/schema.rb`    | 115 tables                                |
+
+The stack is Rails 8.0, Ruby 3.4, Sidekiq, PostgreSQL, Redis and Vue 3, with the pgvector extension for PostgreSQL handling AI search. A web server, a Sidekiq worker, PostgreSQL and Redis are enough to run it, which keeps self-hosting simple.
+
+The past year added 1,732 commits, and 452 of them (26%) touched `enterprise/`. Counting all commits, November 2026 was the busiest month with 238.
+
+## 4. The Path of a Single Message
+
+Let's follow a message a customer sends over WhatsApp.
+
+```mermaid
+flowchart LR
+  W["Channel webhook"] --> J["Sidekiq job"]
+  J --> M["Save Message"]
+  M --> D["Dispatcher"]
+  D -->|"sync"| S["Live UI, bots"]
+  D -->|"async"| A["Automation, alerts<br/>reports, webhooks"]
+  M --> H["Auto-reply, Captain"]
+  M --> R["SendReplyJob"]
+  R --> C["Channel delivery"]
+```
+
+**Receiving.** The channel's webhook is handed to a Sidekiq job. When someone sends several photos at once on WhatsApp, several webhooks arrive at the same time, and processing them naively could open several conversations for the same customer. So the job takes a Redis lock per (inbox, customer) pair. The lock is released when the work finishes, or expires after 30 seconds if it doesn't, and a job that can't get it retries every 2 seconds.
+
+**Saving and follow-up.** Once a `Message` commits, its follow-up steps run in a fixed order: reopen a closed conversation, publish events, queue the reply for delivery, then call auto-replies or Captain. Because the order matters, they live in one method instead of several separate callbacks.
+
+```ruby
+def execute_after_create_commit_callbacks
+  reopen_conversation
+  mark_pending_conversation_as_open_for_human_response
+  dispatch_create_events
+  send_reply
+  execute_message_template_hooks
+  update_contact_activity
+end
+```
+
+**Broadcasting.** For each event, `Dispatcher` calls two groups of listeners. The ones for live UI updates and external bots run immediately in the process that published the event, then hand the actual sending to separate jobs. The rest, including automation rules, notifications, reports and webhooks, run one after another inside a single `EventDispatcherJob`.
+
+**Sending.** `SendReplyJob` picks a delivery service by channel name. To add a channel, you inherit from `Base::SendOnChannelService` and implement `channel_class` and `perform_reply`. The parent class takes care of shared checks, such as never sending a private note to the customer.
+
+## 5. How Do Conversations Reach Agents?
+
+Chat assignment follows a policy attached to the inbox. The default is round robin, and each agent is assigned at most 5 conversations per inbox every 5 minutes unless you change the limit. You can also put the longest-waiting conversations first or limit assignment to a team. When assignment runs overlap, `FOR UPDATE SKIP LOCKED` locks the conversation row so the same conversation isn't assigned twice.
+
+The paid version adds two more options:
+
+- **Balanced assignment:** the conversation goes to the agent with the fewest open ones.
+- **Agent capacity:** you set a limit per inbox, and agents who have reached it are skipped.
+
+I found no skills-based routing in the Ruby code, which would match conversations to agents by expertise or proficiency. You can approximate it by splitting teams and inboxes.
+
+SLA policies, also a paid feature, set targets for three times: first response, next response and resolution. A scheduled job checks for breaches every 5 minutes, so a breach may be recorded a few minutes late.
+
+## 6. How Far Has Phone Support Come?
+
+All calling features live in `enterprise/`. The `Call` model added in April 2026 put Twilio phone calls and WhatsApp calls in the same table. Twilio calls are built on conferences: the customer enters the conference first and the agent joins later.
+
+When a call comes in, `Voice::RingRecipients` decides whose phone rings.
+
+1. It starts with agents who are online, accept calls and have permission to see the conversation.
+2. It leaves out anyone on a call or in wrap-up time, which can be set to up to 10 minutes.
+3. If the conversation already has an assignee, that agent rings first, so a customer who calls back reaches the same person.
+4. If there is no assignee or they don't answer, it either rings everyone at once or goes one by one, depending on the inbox settings, starting with the agent who has been idle longest.
+
+It recalculates the list at a set interval (20 seconds by default), so an agent who finishes a call in the meantime starts ringing too.
+
+| Feature                                                  | What the code shows                      |
+| -------------------------------------------------------- | ---------------------------------------- |
+| Inbound and outbound calls, hold, mute, keypad (DTMF)    | Present                                  |
+| Call recording and transcription                         | Present (configured per inbox)           |
+| Business hours, greetings, unanswered-call announcements | Present                                  |
+| Answering on the mobile app                              | Present (APNs and FCM push)              |
+| Transferring a call to another agent                     | Not found                                |
+| IVR menus                                                | Not found                                |
+| Supervisors listening in or joining a call               | Not found                                |
+| Workforce management: forecasting, scheduling, adherence | Not found                                |
+| An AI agent that answers calls                           | Not found (Captain replies only in text) |
+
+"Not found" means I searched the Ruby code for related keywords and read the calling files. I did not check what is possible through outside integrations.
+
+Most of what it takes to answer and record a single call is there. I did not find the features for sorting calls through a menu, passing them to another agent, or running a large support operation.
+
+## 7. How Do AI and People Split Conversations?
+
+Captain Assistant divides work with people through the conversation status. A conversation the AI is handling is `pending`, and it becomes `open` when it passes to a person.
+
+```mermaid
+flowchart TD
+  I["Customer message"] --> P{"Is it pending?"}
+  P -->|"No"| H["Agent replies"]
+  P -->|"Yes"| G["Captain drafts reply"]
+  G --> N{"Newer message?"}
+  N -->|"Yes"| X["Discard the draft"]
+  N -->|"No"| O["Reply or hand off"]
+  X --> G2["Draft again for<br/>the newer message"]
+```
+
+Customers often send several messages in a row without waiting for an answer. Captain remembers the ID of the message it is answering and checks for a newer one just before saving its reply. If there is one, it throws the reply away. Tools that change something, such as adding a label or calling an external API, go through the same check before they run.
+
+Answers are grounded in FAQs. Captain turns documents and web pages into question-and-answer pairs, embeds them, and uses pgvector to retrieve the five closest to the customer's question. You can also connect custom HTTP tools and MCP servers, or give specific situations to a separate agent called a Scenario.
+
+The reason for each handoff is stored in one of seven categories, including customer request, missing knowledge, policy restriction, tool failure and usage limit. That lets a report show what knowledge would let the AI handle more inquiries.
+
+An LLM also decides what to do with conversations where the customer has gone quiet. It closes the ones that are resolved or waiting on the customer, and hands off the ones that need a person. If the evaluation itself fails, the default is also a handoff.
+
+## 8. AI for Agents and Managers
+
+Copilot is for human agents. It suggests replies, searches conversations, and reviews many conversations at once to build a report. Two mechanisms stand out.
+
+- **Approval before action:** to change the status or assignee of many conversations at once, Copilot first freezes the list of target IDs and shows an approval card. Once approved, only the conversations on the card change, up to 500 at a time.
+- **Number checking:** code checks whether each number in an answer appears in a tool result or can be derived from one as a sum, difference or ratio. For now, unsupported numbers are only logged; the answer is neither blocked nor corrected. A code comment explains that in a replay over saved answers, the check wrongly flagged correct numbers more often than it caught wrong ones.
+
+Managers get Conversation Monitors. You write a condition as a sentence, such as "the customer asks for a refund and mentions canceling," and each new message triggers a check against it, with alerts sent to Slack. The default limit is 20 conditions. The check doesn't use a general-purpose LLM. It calls Jev, a decision model that returns a score between 0 and 1, through OpenRouter. It can be read as an attempt to extend quality assurance from a sample of conversations to all of them.
+
+## 9. Where Free Ends and Paid Begins
+
+Chatwoot separates free and paid code with an approach borrowed from GitLab. A free class ends with a one-line extension point, and a paid module attaches to it only when the `enterprise/` folder exists.
+
+```ruby
+# app/dispatchers/async_dispatcher.rb
+AsyncDispatcher.prepend_mod_with('AsyncDispatcher')
+
+# enterprise/app/dispatchers/enterprise/async_dispatcher.rb
+module Enterprise::AsyncDispatcher
+  def listeners
+    super + [CaptainListener.instance, Captain::ReportingEventListener.instance]
+  end
+end
+```
+
+The free Docker image (`latest-ce`) is built with that folder deleted. The `latest` image, which the default `docker-compose.production.yaml` uses, includes the paid code. According to `enterprise/LICENSE`, running that code in production requires a subscription.
+
+These are the monthly prices per agent on the [pricing page](https://www.chatwoot.com/pricing) and the [self-hosted pricing page](https://www.chatwoot.com/pricing/self-hosted-plans), checked on December 16, 2026. The pages did not say whether they assume monthly or annual billing.
+
+| Type        | Plan            | Price | Main differences                              |
+| ----------- | --------------- | ----- | --------------------------------------------- |
+| Cloud       | Hacker          | $0    | 2 agents, 500 conversations a month           |
+| Cloud       | Startups        | $19   | 300 AI credits                                |
+| Cloud       | Business        | $39   | 500 AI credits, phone support                 |
+| Cloud       | Enterprise      | $99   | 800 AI credits, SSO, audit logs               |
+| Self-hosted | Community       | $0    | No Captain or phone support                   |
+| Self-hosted | Premium Support | $19   | Captain, phone support, agent capacity, roles |
+| Self-hosted | Enterprise      | $99   | SSO, SLA, audit logs                          |
+
+On the cloud, extra AI credits cost $20 per 1,000. Phone support and AI require a paid plan even if you host Chatwoot yourself.
+
+## 10. Suggested Reading Order
+
+1. `app/models/message.rb`: follow the callbacks to see where the main features begin.
+2. `app/dispatchers/` and `app/listeners/`: see which listener handles which event.
+3. `app/jobs/webhooks/whatsapp_events_job.rb`: its comments explain in detail how it deals with concurrent webhooks.
+4. `enterprise/app/jobs/captain/conversation/response_builder_job.rb`: how AI replies are created, discarded and handed off.
+5. `enterprise/app/services/voice/ring_recipients.rb`: the rules for who rings, in about 100 lines.
+6. `docs/production-reliability.md`: a checklist for changes that could cause trouble in production.
+
+## 11. Design Points That Stood Out
+
+**1. Channels differ, but the conversation model is the same.** A phone call keeps its details in `Call` but also appears as a `Message` in a `Conversation`. If a customer who was chatting decides to call, the agent sees the history on the same screen.
+
+**2. When AI fails, a person takes over.** If a model call fails or the account runs past its usage limit, the conversation becomes `open` and goes to an agent.
+
+**3. Identity checks aren't left to the model.** You can mark a tool's email parameter as a verified email. The system then fills in the address the customer confirmed with a one-time code, so the model can't pass along an email it merely read in the conversation.
+
+**4. Limitations are written down in comments.** `MutexApplicationJob` notes that releasing the Redis lock doesn't check who owns it, and explains why that is acceptable for now.
+
+## 12. Things to Watch
+
+**1. Ordinary webhooks are not retried.** Only agent bot webhooks are retried, on 429 and 500 responses. Account webhooks log the failure and stop there. If you sync another system from Chatwoot events, you need a way to catch what was missed. An [issue](https://github.com/chatwoot/chatwoot/issues/15920) asking for retries and a [pull request](https://github.com/chatwoot/chatwoot/pull/15952) are open.
+
+**2. The same message can be saved twice.** `messages.source_id` has no unique constraint, so each channel's code has to check for duplicates. WhatsApp does, but an open [issue](https://github.com/chatwoot/chatwoot/issues/15450) says Telegram, Twilio and LINE do not.
+
+**3. Report events could be duplicated too.** All asynchronous listeners run in one job. If a later listener raises and the job is retried, report events that were already saved could be saved again. This is inferred from the code; I did not reproduce it.
+
+**4. The help center's vector index appears to go unused.** The index on `article_embeddings` is built for L2 distance, but the search sorts by cosine distance, and pgvector can't use an index built for a different distance. The FAQ table had the same problem, and a November 2026 migration removed that index. I did not check the actual query plan.
+
+**5. Tenant isolation depends on application code.** The 115 tables have only 21 foreign keys, and accounts are mostly kept apart by `account_id` conditions. In July 2026, a vulnerability that allowed moving resources to another account was published as a [security advisory](https://github.com/chatwoot/chatwoot/security/advisories). Separately, SQL injection vulnerabilities in the filter API were published twice, in January 2025 and May 2026. If you host it yourself, don't put off updates.
+
+**6. Installation details go to Chatwoot's servers.** Setting `DISABLE_TELEMETRY` removes usage metrics, but the installation ID, version and host name are still sent.
+
+## 13. Conclusion
+
+For chat and messaging support, Chatwoot already covers a lot of ground. Its AI goes beyond a single chatbot, covering handoffs, handoff reasons and quality monitoring as well.
+
+In one year, phone support gained inbound and outbound calls, routing, recording and transcription. I did not find call transfer, IVR, supervisor listening or workforce management in the Ruby code. For now it is closer to **an omnichannel help desk that also takes calls**, and it lacks features it would need to replace the existing product at a large, phone-centered contact center.
+
+The missing pieces are not equally hard. For Twilio calls, transfer could probably be built on the conference structure already in use. Workforce management needs forecasting and scheduling built from scratch, which makes it closer to a separate product. If calling work continues the way it did in October and November, I expect call transfer to arrive before workforce management.
+
+## 14. Related Posts
+
+| Post                                                                         | Why read it alongside this one                                                                                               |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| [Where a Rails request spends its CPU](/kb/2026-09-28-request-layers)        | Measures what one request costs across HTTP, routing, the database and the ORM in Rails, the framework Chatwoot is built on. |
+| [What Active Record builds per request](/kb/2026-09-29-activerecord-anatomy) | Covers the objects created by the model layer, where much of Chatwoot's logic lives.                                         |
+
+> Analyzed on: 2026-12-16
+> Commit: `72d6ab4a` (`develop` branch, v4.20.3, 2026-12-16)
+> Repository: https://github.com/chatwoot/chatwoot (MIT, except `enterprise/`)
+> Method: based on reading the code, without running the app or measuring performance. The past year of commits covers 2025-12-16 to 2026-12-16.
+
+_Written with Claude Code_
