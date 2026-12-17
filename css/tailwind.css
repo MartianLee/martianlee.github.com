@@ -364,6 +364,19 @@ input:-webkit-autofill:focus {
   fill: #cbd5e1 !important;
 }
 
+/* Mermaid paints a light box behind edge labels. With the light text above it
+   the label disappears, so give the box the page colour. */
+.dark .prose svg[id^='mermaid-'] .edgeLabel:not(#mermaid-dark-override),
+.dark .prose svg[id^='mermaid-'] .edgeLabel p:not(#mermaid-dark-override),
+.dark .prose svg[id^='mermaid-'] .labelBkg:not(#mermaid-dark-override) {
+  background-color: var(--paper) !important;
+}
+
+.dark .prose svg[id^='mermaid-'] .edgeLabel rect:not(#mermaid-dark-override) {
+  background-color: var(--paper) !important;
+  fill: var(--paper) !important;
+}
+
 .dark .prose svg[id^='mermaid-'] .nodeLabel:not(#mermaid-dark-override),
 .dark .prose svg[id^='mermaid-'] .nodeLabel span:not(#mermaid-dark-override) {
   color: #111827 !important;
