@@ -31,7 +31,7 @@ function extractSource(code: Element): string {
 export default function MermaidRenderer() {
   useEffect(() => {
     const codes = Array.from(document.querySelectorAll('code.language-mermaid')).filter((c) =>
-      c.closest('pre')
+      c.closest('pre:not([data-mermaid-rendered])')
     )
     if (codes.length === 0) return
 
@@ -58,7 +58,11 @@ export default function MermaidRenderer() {
             const figure = document.createElement('figure')
             figure.className = 'mermaid-rendered my-6 flex justify-center overflow-x-auto'
             figure.innerHTML = svg
-            pre.replaceWith(figure)
+            // React owns this <pre> (components/Pre.tsx inserts its copy button before it on hover), so taking it out of the DOM
+            // makes that insert throw and the whole page falls to the error screen. Hide it and put the diagram beside it.
+            pre.dataset.mermaidRendered = 'true'
+            pre.style.display = 'none'
+            pre.after(figure)
           } catch {
             // Leave the raw code block in place if a single diagram fails.
           }

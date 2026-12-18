@@ -13,7 +13,8 @@ export default function Pre({ children }: PreProps) {
 
   const onCopy = () => {
     if (preRef.current) {
-      navigator.clipboard.writeText(preRef.current.textContent || '')
+      // Only the code: a rendered mermaid diagram sits next to the hidden <pre>
+      navigator.clipboard.writeText(preRef.current.querySelector('pre')?.textContent || '')
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     }
