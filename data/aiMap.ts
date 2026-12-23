@@ -75,7 +75,7 @@ export const aiMapNodes: AiMapNode[] = [
     weight: 3,
     what: {
       en: 'A network architecture for sequence modelling built on attention instead of recurrence.',
-      ko: '순환 구조 대신 어텐션으로 문장을 처리하는 신경망 구조입니다.',
+      ko: '순환 구조 대신 어텐션으로 시퀀스를 처리하는 신경망 구조입니다.',
     },
     why: {
       en: 'It became the base architecture of the large language models that followed.',
@@ -103,13 +103,14 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'It became the default way to connect language models to private or fresh data without retraining.',
-      ko: '비공개 자료나 최신 자료를 연결할 때, 모델을 다시 학습시키는 대신 가장 먼저 고려하는 방법입니다.',
+      ko: '재학습 없이 비공개 자료나 최신 자료를 모델에 연결할 때 가장 먼저 고려하는 방법입니다.',
     },
     from: [
       {
         id: 'transformer',
         relation: 'lineage',
-        evidence: 'inferred',
+        evidence: 'documented',
+        source: 'https://arxiv.org/abs/2005.11401',
         note: {
           en: 'Retrieval added to a transformer generator',
           ko: '트랜스포머 생성 모델에 검색을 결합',
@@ -143,7 +144,8 @@ export const aiMapNodes: AiMapNode[] = [
       {
         id: 'transformer',
         relation: 'lineage',
-        evidence: 'inferred',
+        evidence: 'documented',
+        source: 'https://arxiv.org/abs/2005.14165',
         note: {
           en: 'attention-based architecture, scaled up',
           ko: '어텐션 구조를 크게 키움',
@@ -177,10 +179,11 @@ export const aiMapNodes: AiMapNode[] = [
       {
         id: 'gpt-3',
         relation: 'lineage',
-        evidence: 'inferred',
+        evidence: 'documented',
+        source: 'https://arxiv.org/abs/2201.11903',
         note: {
           en: 'prompting a large model with worked examples',
-          ko: '예시로 큰 모델을 유도하는 방식',
+          ko: '풀이 예시로 큰 모델의 답을 유도',
         },
       },
     ],
@@ -212,6 +215,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'gpt-3',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://arxiv.org/abs/2203.02155',
         note: {
           en: 'GPT-3 fine-tuned with human feedback',
           ko: 'GPT-3를 사람의 피드백으로 미세조정',
@@ -235,17 +239,18 @@ export const aiMapNodes: AiMapNode[] = [
     weight: 2,
     what: {
       en: 'An IO-aware implementation of exact attention that reduces GPU memory traffic.',
-      ko: 'GPU 메모리 이동을 줄이면서 정확한 어텐션을 계산하는 구현입니다.',
+      ko: '근사하지 않은 어텐션을 그대로 계산하면서 GPU 메모리 이동을 줄인 구현입니다.',
     },
     why: {
       en: 'Training and inference got faster and longer sequences became practical; later serving and speech systems use it.',
-      ko: '학습과 추론이 빨라지고 더 긴 입력도 다룹니다. 이후 여러 서빙 시스템이 사용합니다.',
+      ko: '학습과 추론이 빨라지고 더 긴 입력도 다룹니다. 이후 나온 여러 서빙 시스템이 이 구현을 사용합니다.',
     },
     from: [
       {
         id: 'transformer',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://arxiv.org/abs/2205.14135',
         note: {
           en: 'Memory-aware version of its attention',
           ko: '어텐션 계산을 메모리에 맞게 최적화',
@@ -273,7 +278,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'It made AI help an ordinary part of writing code, the starting point later coding agents moved beyond.',
-      ko: 'AI의 도움을 받아 코드를 쓰는 일이 평범해졌고, 이후 코딩 에이전트의 출발점이 되었습니다.',
+      ko: 'AI의 도움을 받아 코드를 쓰는 일이 흔해졌습니다. 이후 나온 코딩 에이전트도 여기서 출발했습니다.',
     },
     from: [],
     sources: [
@@ -325,13 +330,14 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'Good transcription became free to build in, and later speech models use it to label their training audio.',
-      ko: '좋은 받아쓰기를 무료로 넣을 수 있습니다. 이후 음성 모델은 학습용 음성을 글로 옮기는 데도 사용합니다.',
+      ko: '품질 좋은 받아쓰기 기능을 무료로 제품에 넣을 수 있습니다. 이후 나온 음성 모델은 학습용 음성을 글로 옮기는 데도 Whisper를 씁니다.',
     },
     from: [
       {
         id: 'transformer',
         relation: 'lineage',
-        evidence: 'inferred',
+        evidence: 'documented',
+        source: 'https://openai.com/index/whisper/',
         note: {
           en: 'Transformer applied to speech',
           ko: '음성에 적용한 트랜스포머',
@@ -366,6 +372,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'chain-of-thought',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://arxiv.org/abs/2210.03629',
         note: {
           en: 'Reasoning traces, now interleaved with actions',
           ko: '추론 과정 사이에 행동을 넣음',
@@ -400,6 +407,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'instructgpt',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://openai.com/index/chatgpt/',
         note: {
           en: 'RLHF training method',
           ko: 'RLHF 학습 방법',
@@ -447,17 +455,18 @@ export const aiMapNodes: AiMapNode[] = [
     weight: 1,
     what: {
       en: 'Alignment training in which a model critiques and ranks outputs against written principles.',
-      ko: '글로 적은 원칙에 따라 모델이 스스로 답을 비판하고 순위를 매기는 정렬 학습입니다.',
+      ko: '글로 적은 원칙에 따라 모델이 스스로 답을 비판하고 순위를 매기게 하는 정렬(alignment) 학습 방법입니다.',
     },
     why: {
       en: 'AI-generated feedback (RLAIF) could replace much of the human preference labelling.',
-      ko: '사람이 하던 선호 평가의 상당 부분을 AI 피드백이 대신합니다.',
+      ko: '사람이 하던 선호 평가의 상당 부분을 AI 피드백(RLAIF)으로 대신할 수 있습니다.',
     },
     from: [
       {
         id: 'instructgpt',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://arxiv.org/abs/2212.08073',
         note: {
           en: 'RLHF, with AI judgments as preference labels',
           ko: 'RLHF의 선호 평가를 AI가 맡음',
@@ -492,6 +501,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'stable-diffusion',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://arxiv.org/abs/2302.05543',
         note: {
           en: 'Adds conditions to Stable Diffusion',
           ko: 'Stable Diffusion에 조건 입력을 추가',
@@ -519,16 +529,17 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'Strong weights outside the big labs started a wave of open fine-tuning and local-model work.',
-      ko: '연구자들이 모델 가중치를 직접 다룰 수 있게 되자 공개 미세조정과 로컬 모델 작업이 쏟아졌습니다.',
+      ko: '연구자들이 가중치를 직접 다룰 수 있게 되자, 모델을 미세조정해 공개하거나 로컬에서 돌리는 작업이 쏟아졌습니다.',
     },
     from: [
       {
         id: 'transformer',
         relation: 'lineage',
-        evidence: 'inferred',
+        evidence: 'documented',
+        source: 'https://arxiv.org/abs/2302.13971',
         note: {
-          en: 'decoder-only transformer',
-          ko: '디코더만 쓰는 트랜스포머',
+          en: 'Built on the Transformer architecture',
+          ko: '트랜스포머 아키텍처 기반',
         },
       },
     ],
@@ -556,7 +567,7 @@ export const aiMapNodes: AiMapNode[] = [
     by: 'Georgi Gerganov',
     weight: 3,
     what: {
-      en: 'A C/C++ engine that runs quantised language models on ordinary laptops and CPUs.',
+      en: 'A C/C++ engine that runs quantized language models on ordinary laptops and CPUs.',
       ko: '양자화한 언어 모델을 평범한 노트북과 CPU에서 돌리는 C/C++ 엔진입니다.',
     },
     why: {
@@ -567,7 +578,8 @@ export const aiMapNodes: AiMapNode[] = [
       {
         id: 'llama',
         relation: 'lineage',
-        evidence: 'inferred',
+        evidence: 'documented',
+        source: 'https://github.com/ggml-org/llama.cpp/blob/master-074bea2/README.md',
         note: {
           en: 'LLaMA weights gave it a model to run',
           ko: '돌려 볼 수 있는 가중치가 생김',
@@ -606,9 +618,10 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'chatgpt',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://openai.com/index/gpt-4-research/',
         note: {
           en: 'shipped in ChatGPT, using lessons from it',
-          ko: 'ChatGPT에서 얻은 경험을 반영해 탑재',
+          ko: 'ChatGPT 운영에서 얻은 교훈을 반영해 ChatGPT에 탑재',
         },
       },
     ],
@@ -629,7 +642,7 @@ export const aiMapNodes: AiMapNode[] = [
     weight: 2,
     what: {
       en: 'An open-source program that lets a model pursue a goal by planning and calling tools in a loop.',
-      ko: '모델이 스스로 계획하고 도구를 부르며 목표를 좇게 하는 오픈소스 프로그램입니다.',
+      ko: '모델이 계획과 도구 호출을 반복하며 스스로 목표를 좇게 하는 오픈소스 프로그램입니다.',
     },
     why: {
       en: 'It put autonomous agents in front of a mass audience and made their reliability limits obvious.',
@@ -648,10 +661,11 @@ export const aiMapNodes: AiMapNode[] = [
       {
         id: 'gpt-4',
         relation: 'lineage',
-        evidence: 'inferred',
+        evidence: 'documented',
+        source: 'https://github.com/Significant-Gravitas/AutoGPT/blob/v0.2.0/README.md',
         note: {
           en: 'A model strong enough to attempt multi-step goals',
-          ko: '여러 단계 목표를 시도할 만한 모델',
+          ko: '여러 단계짜리 목표를 시도할 만큼 강한 모델',
         },
       },
     ],
@@ -683,6 +697,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'chatgpt',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://openai.com/index/chatgpt-plugins/',
         note: {
           en: 'Added outside tools to the chat product',
           ko: '채팅 제품에 외부 도구를 연결',
@@ -710,7 +725,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'The plugin listed Pinecone, Milvus, Qdrant, Redis, Weaviate and Zilliz, and embed-then-search became the standard RAG stack.',
-      ko: 'Pinecone, Milvus, Qdrant 같은 제품이 자리 잡았고, 임베딩한 뒤 검색하는 구조가 RAG의 표준 구성이 되었습니다.',
+      ko: '이 플러그인은 Pinecone, Milvus, Qdrant 같은 제품을 목록에 올렸고, 임베딩한 뒤 검색하는 구조가 RAG의 표준 구성이 되었습니다.',
     },
     from: [
       {
@@ -743,8 +758,8 @@ export const aiMapNodes: AiMapNode[] = [
       ko: 'Claude의 컨텍스트가 9천 토큰에서 10만 토큰으로 늘었습니다.',
     },
     why: {
-      en: "Whole reports and codebases' worth of files could go into one prompt, so retrieval was no longer the only option.",
-      ko: '보고서 전체나 코드 파일 여러 개를 한 번에 넣을 수 있어, 검색 말고도 방법이 생겼습니다.',
+      en: 'Whole reports or several code files could go into one prompt, so retrieval was no longer the only option.',
+      ko: '보고서 전체나 코드 파일 여러 개를 한 번에 넣을 수 있어, 검색 말고 다른 선택지도 생겼습니다.',
     },
     from: [],
     sources: [
@@ -763,7 +778,7 @@ export const aiMapNodes: AiMapNode[] = [
     by: 'University of Washington',
     weight: 2,
     what: {
-      en: 'Fine-tuning a 4-bit quantised model by training small LoRA adapters.',
+      en: 'Fine-tuning a 4-bit quantized model by training small LoRA adapters.',
       ko: '4비트로 양자화한 모델에 작은 LoRA 어댑터만 학습시키는 미세조정 방법입니다.',
     },
     why: {
@@ -775,6 +790,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'llama',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://arxiv.org/abs/2305.14314',
         note: {
           en: 'Fine-tuned open LLaMA models',
           ko: '공개된 LLaMA 모델을 미세조정',
@@ -809,6 +825,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'instructgpt',
         relation: 'response',
         evidence: 'documented',
+        source: 'https://arxiv.org/abs/2305.18290',
         note: {
           en: 'same preference goal without the RL step',
           ko: '목표는 같고 강화학습 단계는 제거',
@@ -836,13 +853,14 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'It made local models routine for developers. In March 2026 it previewed running on Apple silicon with MLX.',
-      ko: '개발자가 로컬 모델을 쓰는 일이 평범해졌습니다. 2026년 3월에는 애플 실리콘에서 MLX로 실행하는 미리보기를 내놓았습니다.',
+      ko: '이제 개발자들이 로컬 모델을 일상적으로 씁니다. 2026년 3월에는 애플 실리콘에서 MLX로 실행하는 미리보기를 내놓았습니다.',
     },
     from: [
       {
         id: 'llama-cpp',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://github.com/ollama/ollama',
         note: {
           en: 'Used llama.cpp as inference backend',
           ko: 'llama.cpp를 추론 엔진으로 사용',
@@ -881,6 +899,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'chatgpt-plugins',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://openai.com/index/function-calling-and-other-api-updates/',
         note: {
           en: 'Tool calling opened to any developer',
           ko: '도구 호출을 모든 개발자에게 개방',
@@ -917,19 +936,9 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'Much higher throughput per GPU made self-hosting open models practical, and it became a standard serving engine.',
-      ko: 'GPU당 처리량이 크게 늘어 공개 모델을 직접 운영할 만해졌고, 표준 서빙 엔진으로 자리 잡았습니다.',
+      ko: 'GPU당 처리량을 크게 늘려 공개 모델을 직접 운영할 만하게 만든, 표준 서빙 엔진 중 하나입니다.',
     },
-    from: [
-      {
-        id: 'llama',
-        relation: 'lineage',
-        evidence: 'inferred',
-        note: {
-          en: 'Open weights worth serving yourself',
-          ko: '직접 서빙할 공개 가중치 모델이 등장',
-        },
-      },
-    ],
+    from: [],
     sources: [
       {
         title: 'vLLM announcement',
@@ -955,7 +964,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: "It fixes a train/inference mismatch and is now a consolidation step, for example merging DeepSeek-V4's expert models.",
-      ko: '학습 때와 실제 사용 때의 차이를 줄입니다. DeepSeek-V4에서는 분야별 전문가 모델을 하나로 합치는 데 쓰였습니다.',
+      ko: '학습할 때와 실제로 쓸 때의 차이를 줄입니다. DeepSeek-V4에서는 분야별 전문가 모델을 하나로 합치는 데 쓰였습니다.',
     },
     from: [],
     sources: [
@@ -979,7 +988,7 @@ export const aiMapNodes: AiMapNode[] = [
     weight: 3,
     what: {
       en: 'A benchmark that asks a model to resolve real GitHub issues by editing a whole repository.',
-      ko: '실제 GitHub 이슈를 저장소 전체를 고쳐 해결하게 하는 벤치마크입니다.',
+      ko: '저장소 전체를 놓고 코드를 고쳐 실제 GitHub 이슈를 해결하게 하는 벤치마크입니다.',
     },
     why: {
       en: 'It gave coding agents a shared, realistic score; the best model at release solved under 2% of tasks.',
@@ -1013,7 +1022,8 @@ export const aiMapNodes: AiMapNode[] = [
       {
         id: 'rag',
         relation: 'lineage',
-        evidence: 'inferred',
+        evidence: 'documented',
+        source: 'https://arxiv.org/abs/2310.08560',
         note: {
           en: 'External retrieval, now written and managed by the model',
           ko: '외부 검색을 모델이 직접 쓰고 관리',
@@ -1041,7 +1051,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'It made mixture-of-experts a mainstream design for open models.',
-      ko: 'MoE가 공개 모델의 주류 설계로 자리 잡았습니다.',
+      ko: 'MoE를 공개 모델의 주류 설계로 끌어올렸습니다.',
     },
     from: [],
     sources: [
@@ -1064,18 +1074,19 @@ export const aiMapNodes: AiMapNode[] = [
     by: 'Peking University, UCSD',
     weight: 2,
     what: {
-      en: 'DistServe runs prompt processing and token generation on separate GPUs.',
+      en: 'Running prompt processing and token generation on separate GPUs, as the DistServe paper proposed.',
       ko: '프롬프트 처리와 토큰 생성을 서로 다른 GPU에서 돌리는 방식으로, DistServe 논문이 제안했습니다.',
     },
     why: {
       en: "It became a mainstream design for large-scale serving, adopted by NVIDIA's open-source Dynamo framework in 2025.",
-      ko: '대규모 서빙의 주류 설계로 자리 잡았고, NVIDIA의 오픈소스 Dynamo도 2025년에 채택했습니다.',
+      ko: '대규모 서빙의 주류 설계가 되었고, NVIDIA의 오픈소스 프레임워크 Dynamo도 2025년에 이 방식을 채택했습니다.',
     },
     from: [
       {
         id: 'vllm',
         relation: 'response',
         evidence: 'documented',
+        source: 'https://arxiv.org/abs/2401.09670',
         note: {
           en: 'Targets latency interference in colocated serving',
           ko: '한곳에서 서빙할 때 생기는 지연 간섭을 해결',
@@ -1085,6 +1096,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'flash-attention',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://arxiv.org/abs/2401.09670',
         note: {
           en: 'Integrates FlashAttention kernels',
           ko: 'FlashAttention 커널 사용',
@@ -1158,8 +1170,8 @@ export const aiMapNodes: AiMapNode[] = [
         relation: 'response',
         evidence: 'inferred',
         note: {
-          en: 'Raised the long-context bar tenfold',
-          ko: '긴 컨텍스트의 기준을 열 배로',
+          en: 'Ten times the 100K window of 2023',
+          ko: '2023년 100K 창의 열 배',
         },
       },
     ],
@@ -1184,11 +1196,11 @@ export const aiMapNodes: AiMapNode[] = [
     weight: 2,
     what: {
       en: 'A diffusion transformer that generates video from spacetime patches.',
-      ko: '시공간 조각을 단위로 영상을 만드는 확산 트랜스포머입니다.',
+      ko: '시공간 패치(spacetime patch) 단위로 영상을 만드는 확산 트랜스포머입니다.',
     },
     why: {
       en: 'It set off the video-model race and framed video generation as world simulation; OpenAI discontinued the Sora app and API in 2026.',
-      ko: '영상 모델 경쟁의 계기가 되었고, 영상 생성을 세계 시뮬레이션으로 바라보게 했습니다. OpenAI는 2026년에 Sora 앱과 API를 종료했습니다.',
+      ko: '영상 모델 경쟁에 불을 붙였고, 영상 생성을 세계 시뮬레이션으로 보는 관점을 제시했습니다. OpenAI는 2026년에 Sora 앱과 API를 종료했습니다.',
     },
     from: [
       {
@@ -1233,6 +1245,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'swe-bench',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://cognition.com/blog/introducing-devin',
         note: {
           en: 'Headline result was measured on SWE-bench',
           ko: '대표 성과를 SWE-bench로 측정',
@@ -1265,7 +1278,7 @@ export const aiMapNodes: AiMapNode[] = [
     weight: 2,
     what: {
       en: 'An open research agent with a command interface designed for models to browse, edit and test code.',
-      ko: '모델이 코드를 찾고 고치고 시험하기 쉽게 명령 인터페이스를 설계한 공개 연구 에이전트입니다.',
+      ko: '모델이 코드를 살펴보고 고치고 테스트하기 쉽도록 명령 인터페이스를 설계한 공개 연구용 에이전트입니다.',
     },
     why: {
       en: 'It showed that the interface around a model strongly affects how well it codes, and did it in the open.',
@@ -1276,6 +1289,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'swe-bench',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://arxiv.org/abs/2405.15793',
         note: {
           en: 'Built and evaluated against SWE-bench',
           ko: 'SWE-bench를 기준으로 개발·평가',
@@ -1284,7 +1298,8 @@ export const aiMapNodes: AiMapNode[] = [
       {
         id: 'react',
         relation: 'lineage',
-        evidence: 'inferred',
+        evidence: 'documented',
+        source: 'https://arxiv.org/abs/2405.15793',
         note: {
           en: 'Reason and act loop applied to repositories',
           ko: '추론과 행동의 반복을 저장소에 적용',
@@ -1312,7 +1327,7 @@ export const aiMapNodes: AiMapNode[] = [
     weight: 2,
     what: {
       en: 'A single model trained end to end on text, vision and audio.',
-      ko: '텍스트, 이미지, 음성을 한 번에 학습한 단일 모델입니다.',
+      ko: '텍스트, 이미지, 음성을 하나의 신경망으로 함께 학습한 모델입니다.',
     },
     why: {
       en: 'One model could answer in voice with little delay instead of chaining several. Text and images reached free users first; the new voice mode came later.',
@@ -1323,6 +1338,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'gpt-4',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://openai.com/index/hello-gpt-4o/',
         note: {
           en: 'GPT-4 level text, natively multimodal',
           ko: 'GPT-4 수준의 언어 능력을 멀티모달로',
@@ -1378,13 +1394,14 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'JSON mode did not guarantee a given schema. With the format fixed, programs can use the output directly, though the values inside can still be wrong.',
-      ko: '이전의 JSON 모드는 정해진 스키마까지 지켜 주지는 않았습니다. 이제 프로그램이 모델의 출력을 바로 받아 쓸 수 있지만, 값의 내용은 여전히 틀릴 수 있습니다.',
+      ko: '이전의 JSON 모드는 지정한 스키마까지 보장하지는 않았습니다. 이제 형식은 지켜지므로 프로그램이 출력을 바로 받아 쓰지만, 값 자체는 여전히 틀릴 수 있습니다.',
     },
     from: [
       {
         id: 'function-calling',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://openai.com/index/introducing-structured-outputs-in-the-api/',
         note: {
           en: 'Adds a strict option to function definitions',
           ko: '함수 정의에 strict 옵션을 추가',
@@ -1417,7 +1434,7 @@ export const aiMapNodes: AiMapNode[] = [
     from: [
       {
         id: 'long-context-100k',
-        relation: 'response',
+        relation: 'lineage',
         evidence: 'inferred',
         note: {
           en: 'Long prompts were costly to resend',
@@ -1456,7 +1473,7 @@ export const aiMapNodes: AiMapNode[] = [
       {
         id: 'chain-of-thought',
         relation: 'lineage',
-        evidence: 'documented',
+        evidence: 'inferred',
         note: {
           en: 'step-by-step reasoning, now trained with RL',
           ko: '단계별 추론을 강화학습으로 훈련',
@@ -1484,16 +1501,17 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'Small open models became a base others build on; DeepSeek used several of them for the distilled versions of R1.',
-      ko: '작은 공개 모델이 다른 팀의 연구 재료로 쓰였습니다. DeepSeek도 R1의 증류판을 만들 때 여러 크기의 Qwen2.5를 바탕으로 삼았습니다.',
+      ko: '다른 팀들이 작은 공개 모델을 가져다 새 모델의 바탕으로 씁니다. DeepSeek도 R1의 증류판을 만들 때 여러 크기의 Qwen2.5를 썼습니다.',
     },
     from: [
       {
         id: 'transformer',
         relation: 'lineage',
-        evidence: 'inferred',
+        evidence: 'documented',
+        source: 'https://arxiv.org/abs/2412.15115',
         note: {
           en: 'Dense, decoder-only transformer',
-          ko: '디코더만 쓰는 트랜스포머',
+          ko: '디코더만 쓰는 밀집(dense) 트랜스포머',
         },
       },
     ],
@@ -1528,7 +1546,8 @@ export const aiMapNodes: AiMapNode[] = [
       {
         id: 'whisper',
         relation: 'response',
-        evidence: 'inferred',
+        evidence: 'documented',
+        source: 'https://openai.com/index/introducing-the-realtime-api/',
         note: {
           en: 'Replaces the transcribe-then-reply pipeline',
           ko: '받아쓴 뒤 답하던 구조를 대체',
@@ -1538,6 +1557,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'gpt-4o',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://openai.com/index/introducing-the-realtime-api/',
         note: {
           en: "GPT-4o's speech ability as an API",
           ko: 'GPT-4o의 음성 능력을 API로 제공',
@@ -1572,6 +1592,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'claude-3-5-sonnet',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://www.anthropic.com/news/3-5-models-and-computer-use',
         note: {
           en: 'Shipped as a capability of this model',
           ko: '이 모델의 기능으로 출시',
@@ -1608,25 +1629,17 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'The method got an open recipe and a name, useful wherever correctness can be checked, such as math and code.',
-      ko: '방법이 공개되고 이름까지 붙으면서, 수학이나 코드처럼 정답을 확인할 수 있는 분야로 퍼졌습니다.',
+      ko: '방법이 공개되고 이름도 붙었습니다. 수학이나 코드처럼 정답을 확인할 수 있는 분야라면 어디든 쓸모가 있습니다.',
     },
     from: [
       {
         id: 'instructgpt',
         relation: 'lineage',
-        evidence: 'inferred',
+        evidence: 'documented',
+        source: 'https://arxiv.org/abs/2411.15124',
         note: {
           en: 'RL post-training with checks replacing preference models',
           ko: '선호 모델 대신 검증기로 보상',
-        },
-      },
-      {
-        id: 'o1',
-        relation: 'response',
-        evidence: 'inferred',
-        note: {
-          en: 'open recipe for reasoning-style RL',
-          ko: '추론용 강화학습의 공개 레시피',
         },
       },
     ],
@@ -1668,8 +1681,8 @@ export const aiMapNodes: AiMapNode[] = [
         relation: 'lineage',
         evidence: 'inferred',
         note: {
-          en: 'Stronger coding model made agent edits usable',
-          ko: '코딩 능력이 쓸 만한 수준에 도달',
+          en: 'Coding model often paired with Cursor Composer',
+          ko: 'Cursor Composer와 자주 함께 쓰인 코딩 모델',
         },
       },
     ],
@@ -1694,7 +1707,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'One server could now serve many clients, replacing per-app integrations; rival vendors adopted it.',
-      ko: '앱마다 따로 만들던 연동을 서버 하나로 여러 클라이언트에 제공합니다. 경쟁사들도 채택했습니다.',
+      ko: '앱마다 연동을 따로 만드는 대신, 서버 하나를 만들어 여러 클라이언트에서 함께 씁니다. 경쟁사들도 채택했습니다.',
     },
     from: [
       {
@@ -1739,6 +1752,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'gemini-1m',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://blog.google/products/gemini/google-gemini-deep-research/',
         note: {
           en: 'Uses the 1M-token context to write its reports',
           ko: '100만 토큰 컨텍스트를 활용해 보고서 작성',
@@ -1784,19 +1798,9 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'Its reported 2.8M GPU-hours of training challenged assumptions about what frontier-class models cost.',
-      ko: '학습에 GPU 약 280만 시간을 썼다고 밝혀, 최상위권 모델의 비용에 대한 통념을 흔들었습니다.',
+      ko: '학습에 약 280만 GPU 시간을 썼다고 밝혀, 최상위권 모델의 비용에 대한 통념을 흔들었습니다.',
     },
-    from: [
-      {
-        id: 'mixtral',
-        relation: 'lineage',
-        evidence: 'inferred',
-        note: {
-          en: 'Earlier open MoE model; the design V3 names is DeepSeekMoE',
-          ko: '앞서 나온 공개 MoE 모델. V3가 직접 밝힌 설계는 DeepSeekMoE',
-        },
-      },
-    ],
+    from: [],
     sources: [
       {
         title: 'DeepSeek-V3 Technical Report',
@@ -1818,7 +1822,7 @@ export const aiMapNodes: AiMapNode[] = [
     weight: 3,
     what: {
       en: 'An open-weight reasoning model trained largely by reinforcement learning on top of DeepSeek-V3.',
-      ko: 'DeepSeek-V3 위에 주로 강화학습으로 만든 공개 추론 모델입니다.',
+      ko: 'DeepSeek-V3를 바탕으로, 주로 강화학습을 써서 만든 공개 추론 모델입니다.',
     },
     why: {
       en: 'It published a recipe for reasoning models and distilled them into small Qwen and Llama models that others could run.',
@@ -1829,6 +1833,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'deepseek-v3',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://arxiv.org/html/2501.12948v1',
         note: {
           en: 'V3-Base as the starting model',
           ko: 'V3-Base에서 출발',
@@ -1838,6 +1843,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'grpo',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://arxiv.org/html/2501.12948v1',
         note: {
           en: 'GRPO as the RL algorithm',
           ko: '강화학습 알고리즘으로 사용',
@@ -1847,6 +1853,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'o1',
         relation: 'response',
         evidence: 'documented',
+        source: 'https://arxiv.org/html/2501.12948v1',
         note: {
           en: 'open reasoning model benchmarked against o1',
           ko: 'o1과 비교한 공개 추론 모델',
@@ -1856,6 +1863,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'qwen2-5',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://arxiv.org/html/2501.12948v1',
         note: {
           en: 'Base of its smaller distilled models',
           ko: '작은 증류판의 바탕 모델',
@@ -1893,7 +1901,8 @@ export const aiMapNodes: AiMapNode[] = [
       {
         id: 'cursor-agent',
         relation: 'lineage',
-        evidence: 'inferred',
+        evidence: 'documented',
+        source: 'https://x.com/karpathy/status/1886192184808149383',
         note: {
           en: 'Editor agents made hands-off building possible',
           ko: '편집기 에이전트가 가능하게 한 습관',
@@ -1921,7 +1930,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'Reasoning became a dial on one model instead of a separate model line.',
-      ko: '추론만 하는 모델을 따로 고르지 않고, 한 모델 안에서 정도를 조절합니다.',
+      ko: '추론 전용 모델을 따로 고르지 않고, 한 모델 안에서 추론의 정도를 조절합니다.',
     },
     from: [
       {
@@ -1936,7 +1945,8 @@ export const aiMapNodes: AiMapNode[] = [
       {
         id: 'claude-3-5-sonnet',
         relation: 'lineage',
-        evidence: 'inferred',
+        evidence: 'documented',
+        source: 'https://www.anthropic.com/news/claude-3-7-sonnet',
         note: {
           en: 'successor in the Sonnet line',
           ko: 'Sonnet 계열의 후속',
@@ -1971,18 +1981,10 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'claude-3-7-sonnet',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://www.anthropic.com/news/claude-3-7-sonnet',
         note: {
           en: 'Launched together with this model',
           ko: '이 모델과 함께 공개',
-        },
-      },
-      {
-        id: 'swe-agent',
-        relation: 'lineage',
-        evidence: 'inferred',
-        note: {
-          en: 'Small set of shell and file tools',
-          ko: '적은 수의 셸·파일 도구로 구성',
         },
       },
     ],
@@ -2014,6 +2016,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'vector-db',
         relation: 'response',
         evidence: 'documented',
+        source: 'https://www.latent.space/p/claude-code',
         note: {
           en: 'Replaces the embedding index for code',
           ko: '코드 검색에서 임베딩 색인을 대체',
@@ -2023,6 +2026,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'claude-code',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://www.latent.space/p/claude-code',
         note: {
           en: 'Shipped inside the Claude Code CLI',
           ko: 'Claude Code에 탑재',
@@ -2050,7 +2054,7 @@ export const aiMapNodes: AiMapNode[] = [
     weight: 1,
     what: {
       en: 'A server that lets agents drive a browser through structured accessibility snapshots instead of screenshots.',
-      ko: '스크린샷 대신 접근성 트리로 브라우저를 조작하게 해 주는 서버입니다.',
+      ko: '에이전트가 스크린샷 대신 접근성 트리로 브라우저를 조작하게 해 주는 서버입니다.',
     },
     why: {
       en: 'Browser checking became a plug-in tool for coding agents; its makers now also point them to a leaner CLI plus skills.',
@@ -2061,6 +2065,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'mcp',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://github.com/microsoft/playwright-mcp',
         note: {
           en: 'Exposes browser control as MCP tools',
           ko: '브라우저 조작을 MCP 도구로 제공',
@@ -2093,17 +2098,18 @@ export const aiMapNodes: AiMapNode[] = [
     weight: 2,
     what: {
       en: 'Image generation built natively into GPT-4o.',
-      ko: 'GPT-4o에 직접 들어간 이미지 생성 기능입니다.',
+      ko: 'GPT-4o에 내장된 이미지 생성 기능입니다.',
     },
     why: {
       en: 'Readable text in images and conversational editing turned image generation into an everyday chat feature.',
-      ko: '이미지 속 글자가 읽을 만해지고 대화로 고칠 수 있어, 이미지 생성이 일상적인 채팅 기능으로 들어왔습니다.',
+      ko: '이미지 속 글자가 읽을 만해지고 대화로 고칠 수도 있게 되면서, 채팅에서 이미지를 만드는 일이 흔해졌습니다.',
     },
     from: [
       {
         id: 'gpt-4o',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://openai.com/index/introducing-4o-image-generation/',
         note: {
           en: 'Added as a native feature of the model',
           ko: '같은 모델의 기본 기능으로 추가',
@@ -2136,8 +2142,9 @@ export const aiMapNodes: AiMapNode[] = [
     from: [
       {
         id: 'mcp',
-        relation: 'lineage',
+        relation: 'response',
         evidence: 'documented',
+        source: 'https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/',
         note: {
           en: 'Positioned as a complement to MCP',
           ko: 'MCP를 보완하는 역할로 발표',
@@ -2177,15 +2184,6 @@ export const aiMapNodes: AiMapNode[] = [
           ko: '같은 터미널 에이전트 형태',
         },
       },
-      {
-        id: 'o1',
-        relation: 'lineage',
-        evidence: 'inferred',
-        note: {
-          en: 'Launched with o3, the successor to o1',
-          ko: 'o1의 뒤를 이은 o3와 함께 공개',
-        },
-      },
     ],
     sources: [
       {
@@ -2204,16 +2202,16 @@ export const aiMapNodes: AiMapNode[] = [
     weight: 2,
     what: {
       en: 'Codex in the cloud runs many coding tasks in parallel, each in its own sandbox with the repository.',
-      ko: '저장소를 넣은 샌드박스에서 코딩 작업 여러 개를 병렬로 돌리는 클라우드 버전 Codex입니다.',
+      ko: '작업마다 저장소를 담은 샌드박스를 따로 두고, 여러 코딩 작업을 병렬로 돌리는 클라우드 버전 Codex입니다.',
     },
     why: {
       en: 'Background delegation that ends in a proposed pull request became a standard way to work.',
-      ko: '뒤에서 일을 맡기고 풀 리퀘스트로 결과를 받는 방식이 자리 잡았습니다.',
+      ko: '작업을 백그라운드로 맡기고 결과를 풀 리퀘스트로 받는 방식이 널리 퍼졌습니다.',
     },
     from: [
       {
         id: 'devin',
-        relation: 'lineage',
+        relation: 'response',
         evidence: 'inferred',
         note: {
           en: 'Asynchronous task delegation in a sandbox',
@@ -2225,8 +2223,8 @@ export const aiMapNodes: AiMapNode[] = [
         relation: 'lineage',
         evidence: 'inferred',
         note: {
-          en: 'Same Codex line, moved to the cloud',
-          ko: '같은 Codex를 클라우드로',
+          en: 'Shares the Codex name; runs tasks in the cloud',
+          ko: 'Codex 이름을 잇는 클라우드 실행 에이전트',
         },
       },
     ],
@@ -2296,6 +2294,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'agentic-search',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents',
         note: {
           en: 'Just-in-time file retrieval is a core tactic',
           ko: '필요할 때 파일을 찾아 읽는 전략',
@@ -2313,7 +2312,9 @@ export const aiMapNodes: AiMapNode[] = [
       {
         id: 'prompt-caching',
         relation: 'lineage',
-        evidence: 'inferred',
+        evidence: 'documented',
+        source:
+          'https://manus.im/blog/Context-Engineering-for-AI-Agents-Lessons-from-Building-Manus',
         note: {
           en: 'Stable prefixes shape context layout',
           ko: '앞부분을 고정하는 배치',
@@ -2341,7 +2342,7 @@ export const aiMapNodes: AiMapNode[] = [
     weight: 1,
     what: {
       en: 'An open 1T-parameter mixture-of-experts model post-trained for agent work with synthetic data and RL in environments.',
-      ko: '합성 데이터와 환경 속 강화학습으로 에이전트 작업을 훈련한 1조 매개변수 공개 MoE 모델입니다.',
+      ko: '합성 데이터와 환경 상호작용 기반 강화학습으로 에이전트 작업을 훈련한 1조 매개변수 공개 MoE 모델입니다.',
     },
     why: {
       en: 'Open-weight training shifted toward tool use and agentic RL, not only chat and math.',
@@ -2351,7 +2352,8 @@ export const aiMapNodes: AiMapNode[] = [
       {
         id: 'deepseek-v3',
         relation: 'lineage',
-        evidence: 'inferred',
+        evidence: 'documented',
+        source: 'https://arxiv.org/abs/2507.20534',
         note: {
           en: 'large sparse MoE design',
           ko: '대규모 희소 MoE 설계',
@@ -2360,10 +2362,11 @@ export const aiMapNodes: AiMapNode[] = [
       {
         id: 'rlvr',
         relation: 'lineage',
-        evidence: 'inferred',
+        evidence: 'documented',
+        source: 'https://arxiv.org/abs/2507.20534',
         note: {
-          en: 'RL against environment feedback',
-          ko: '환경 피드백을 쓰는 강화학습',
+          en: 'Uses verifiable-reward RL (RLVR)',
+          ko: '검증 가능 보상 RL(RLVR) 활용',
         },
       },
     ],
@@ -2399,6 +2402,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'claude-code',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://ghuntley.com/ralph/',
         note: {
           en: 'Loops a scriptable terminal agent',
           ko: '스크립트로 돌릴 수 있는 터미널 에이전트를 반복',
@@ -2422,7 +2426,7 @@ export const aiMapNodes: AiMapNode[] = [
     weight: 2,
     what: {
       en: 'A plain Markdown file that tells coding agents how to work in a project. Codex read it from May 2025; in August it became a format shared across tools.',
-      ko: '코딩 에이전트에게 이 프로젝트에서 일하는 법을 알려 주는 마크다운 파일입니다. 2025년 5월 Codex가 먼저 읽었고, 8월에 여러 도구의 공통 형식으로 나왔습니다.',
+      ko: '코딩 에이전트에게 이 프로젝트에서 일하는 법을 알려 주는 마크다운 파일입니다. 2025년 5월부터 Codex가 읽었고, 8월에는 여러 도구가 함께 쓰는 형식으로 넓어졌습니다.',
     },
     why: {
       en: 'Project guidance could be written once and read by many agents.',
@@ -2433,6 +2437,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'codex-cloud',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://openai.com/index/introducing-codex/',
         note: {
           en: 'Codex already read AGENTS.md files',
           ko: 'Codex가 이미 읽던 파일',
@@ -2492,7 +2497,7 @@ export const aiMapNodes: AiMapNode[] = [
     weight: 2,
     what: {
       en: 'A system that routes each request between a fast model and a deeper thinking model.',
-      ko: '요청마다 빠른 모델과 깊이 생각하는 모델 중 하나로 보내는 시스템입니다.',
+      ko: '각 요청을 빠른 모델과 깊이 생각하는 모델 중 하나로 보내는 시스템입니다.',
     },
     why: {
       en: 'Users no longer had to choose between a chat model and a reasoning model in ChatGPT.',
@@ -2511,7 +2516,8 @@ export const aiMapNodes: AiMapNode[] = [
       {
         id: 'gpt-4o',
         relation: 'lineage',
-        evidence: 'inferred',
+        evidence: 'documented',
+        source: 'https://openai.com/index/introducing-gpt-5/',
         note: {
           en: 'successor default model in ChatGPT',
           ko: 'ChatGPT 기본 모델의 후속',
@@ -2547,8 +2553,8 @@ export const aiMapNodes: AiMapNode[] = [
         relation: 'response',
         evidence: 'inferred',
         note: {
-          en: 'Conversational image editing, stronger consistency',
-          ko: '대화형 편집에 일관성을 강화',
+          en: 'Conversational editing with character consistency',
+          ko: '캐릭터 일관성을 갖춘 대화형 편집',
         },
       },
     ],
@@ -2573,7 +2579,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'Developers could switch agents without switching editors, much as LSP did for language tooling.',
-      ko: 'LSP가 언어 도구에 한 것처럼, 편집기는 그대로 두고 에이전트만 바꿔 쓸 수 있습니다.',
+      ko: '언어 도구에서 LSP가 그랬듯이, 편집기는 그대로 두고 에이전트만 바꿔 쓸 수 있습니다.',
     },
     from: [
       {
@@ -2607,13 +2613,15 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'It offered a disciplined alternative to prompt-and-hope, with the spec as the source of truth.',
-      ko: '프롬프트만 던져 놓고 결과를 기대하는 대신, 명세를 기준으로 일하게 했습니다.',
+      ko: '프롬프트만 던져 놓고 결과를 기대하는 대신, 명세를 기준으로 삼는 작업 방식을 제시했습니다.',
     },
     from: [
       {
         id: 'vibe-coding',
         relation: 'response',
         evidence: 'documented',
+        source:
+          'https://blog.github.com/ai-and-ml/generative-ai/spec-driven-development-with-ai-get-started-with-a-new-open-source-toolkit/',
         note: {
           en: 'Written intent instead of vibes',
           ko: '느낌 대신 글로 적은 의도',
@@ -2623,9 +2631,11 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'claude-code',
         relation: 'lineage',
         evidence: 'documented',
+        source:
+          'https://blog.github.com/ai-and-ml/generative-ai/spec-driven-development-with-ai-get-started-with-a-new-open-source-toolkit/',
         note: {
           en: 'Drives existing coding agents',
-          ko: '기존 코딩 에이전트를 움직임',
+          ko: '기존 코딩 에이전트에 일을 맡김',
         },
       },
     ],
@@ -2650,22 +2660,26 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'Know-how became a portable package that saves context; it was opened as a standard in December 2025.',
-      ko: '노하우를 꾸러미로 묶어 여러 에이전트에서 다시 쓰고 컨텍스트도 아낍니다. 2025년 12월에는 개방형 표준으로 공개했습니다.',
+      ko: '노하우를 꾸러미로 묶어 여러 에이전트에서 다시 쓰고 컨텍스트도 아낍니다. 2025년 12월에는 개방형 표준으로 공개되었습니다.',
     },
     from: [
       {
         id: 'claude-code',
         relation: 'lineage',
         evidence: 'documented',
+        source:
+          'https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills',
         note: {
           en: 'Relies on an agent with files and code execution',
-          ko: '파일과 코드 실행이 있는 에이전트가 전제',
+          ko: '파일 접근과 코드 실행이 가능한 에이전트가 전제',
         },
       },
       {
         id: 'mcp',
         relation: 'lineage',
         evidence: 'documented',
+        source:
+          'https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills',
         note: {
           en: 'Adds procedure on top of tool access',
           ko: '도구 접근 위에 절차를 더함',
@@ -2698,7 +2712,7 @@ export const aiMapNodes: AiMapNode[] = [
     weight: 3,
     what: {
       en: 'An open-source personal assistant that runs on your own machine and is reached through chat apps.',
-      ko: '내 컴퓨터에서 돌고 메신저로 말을 거는 오픈소스 개인 비서입니다.',
+      ko: '내 컴퓨터에서 돌리고 메신저로 대화하는 오픈소스 개인 비서입니다.',
     },
     why: {
       en: 'It popularized the always-on agent with its own tools and memory, and vendors soon shipped similar products.',
@@ -2706,18 +2720,10 @@ export const aiMapNodes: AiMapNode[] = [
     },
     from: [
       {
-        id: 'claude-code',
-        relation: 'lineage',
-        evidence: 'inferred',
-        note: {
-          en: 'Shell-and-file agent turned general assistant',
-          ko: '셸과 파일을 쓰는 에이전트를 범용 비서로',
-        },
-      },
-      {
         id: 'agent-skills',
         relation: 'lineage',
-        evidence: 'inferred',
+        evidence: 'documented',
+        source: 'https://docs.openclaw.ai/tools/skills',
         note: {
           en: 'Extends itself through skills',
           ko: '스킬로 스스로 기능을 확장',
@@ -2758,7 +2764,7 @@ export const aiMapNodes: AiMapNode[] = [
     from: [
       {
         id: 'o1',
-        relation: 'lineage',
+        relation: 'response',
         evidence: 'inferred',
         note: {
           en: 'extended reasoning mode',
@@ -2783,7 +2789,7 @@ export const aiMapNodes: AiMapNode[] = [
     weight: 2,
     what: {
       en: 'A vendor-neutral foundation launched with MCP, AGENTS.md and goose as founding projects.',
-      ko: 'MCP, AGENTS.md, goose를 첫 프로젝트로 출범한 중립 재단입니다.',
+      ko: 'MCP, AGENTS.md, goose를 창립 프로젝트로 삼아 출범한 중립 재단입니다.',
     },
     why: {
       en: 'Key agent conventions left single-vendor control; by October 2026 it also hosted A2A and Agent Skills.',
@@ -2794,6 +2800,8 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'mcp',
         relation: 'lineage',
         evidence: 'documented',
+        source:
+          'https://www.linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation',
         note: {
           en: 'MCP donated as a founding project',
           ko: '창립 프로젝트로 기증',
@@ -2803,6 +2811,8 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'agents-md',
         relation: 'lineage',
         evidence: 'documented',
+        source:
+          'https://www.linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation',
         note: {
           en: 'AGENTS.md donated as a founding project',
           ko: '창립 프로젝트로 기증',
@@ -2834,13 +2844,14 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: "They cut blind file-by-file exploration and became very popular in 2026; Aider's repo map (2023) was an early form.",
-      ko: '관련 코드를 찾을 때 파일을 하나씩 여는 횟수를 줄여 2026년에 큰 인기를 얻었습니다. 2023년 Aider의 저장소 지도가 초기 형태입니다.',
+      ko: '관련 코드를 찾을 때 파일을 하나씩 여는 횟수를 줄여 2026년에 큰 인기를 얻었습니다. 2023년 Aider의 저장소 맵(repo map)이 초기 형태입니다.',
     },
     from: [
       {
         id: 'agentic-search',
         relation: 'response',
         evidence: 'documented',
+        source: 'https://github.com/Graphify-Labs/graphify',
         note: {
           en: 'Query a graph instead of repeated grepping',
           ko: 'grep을 반복하는 대신 그래프에 질의',
@@ -2883,18 +2894,10 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'mcp',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://blog.modelcontextprotocol.io/posts/2026-01-26-mcp-apps/',
         note: {
           en: 'Extension of the core protocol',
           ko: '핵심 프로토콜의 확장',
-        },
-      },
-      {
-        id: 'chatgpt-plugins',
-        relation: 'lineage',
-        evidence: 'inferred',
-        note: {
-          en: 'Third-party capabilities inside a chat product',
-          ko: '채팅 제품 안의 외부 기능',
         },
       },
     ],
@@ -2915,11 +2918,11 @@ export const aiMapNodes: AiMapNode[] = [
     weight: 2,
     what: {
       en: 'Labs use their own models and agents to debug training, run experiments and check evaluations.',
-      ko: '연구소가 자사 모델과 에이전트로 학습 디버깅, 실험, 평가 점검을 하는 흐름입니다.',
+      ko: 'AI 연구소가 자사 모델과 에이전트로 학습 디버깅, 실험, 평가 점검을 하는 흐름입니다.',
     },
     why: {
       en: 'It became a stated safety issue: in December 2026 Anthropic piloted a 14-day waiting period in which a new model could be used for safety work but not capabilities research.',
-      ko: '안전 문제로도 다뤄집니다. 2026년 12월 Anthropic은 새 모델을 14일 동안 안전 연구에만 쓰는 대기 기간을 시범 운영했습니다.',
+      ko: '안전 문제로도 다뤄집니다. 2026년 12월 Anthropic은 새 모델을 14일 동안 안전 연구에는 쓰되 성능 연구에는 쓰지 않는 대기 기간을 시범 운영했습니다.',
     },
     from: [
       {
@@ -2927,7 +2930,7 @@ export const aiMapNodes: AiMapNode[] = [
         relation: 'lineage',
         evidence: 'inferred',
         note: {
-          en: 'Coding agents used on their own makers’ models',
+          en: 'Coding agents used to build models at their own labs',
           ko: '코딩 에이전트를 자사 모델 개발에 사용',
         },
       },
@@ -2964,6 +2967,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'claude-3-7-sonnet',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://www.anthropic.com/news/claude-opus-4-6',
         note: {
           en: 'replaces the on/off extended thinking switch',
           ko: '켜고 끄던 확장 사고를 대체',
@@ -3002,6 +3006,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'agents-md',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://mitchellh.com/writing/my-ai-adoption-journey',
         note: {
           en: 'Instruction file updated after each failure',
           ko: '실패할 때마다 지침 파일을 갱신',
@@ -3011,6 +3016,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'codex-cli',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://openai.com/index/harness-engineering/',
         note: {
           en: 'OpenAI built a product entirely with Codex',
           ko: 'OpenAI가 Codex만으로 제품을 제작',
@@ -3047,17 +3053,18 @@ export const aiMapNodes: AiMapNode[] = [
     weight: 2,
     what: {
       en: 'Claude Code feature where a lead session coordinates parallel agents that share tasks and message each other.',
-      ko: '주 세션이 작업을 나누고 서로 메시지를 주고받는 여러 에이전트를 조율하는 Claude Code 기능입니다.',
+      ko: '작업을 공유하고 메시지를 주고받는 여러 에이전트를 리드 세션이 조율하는 Claude Code 기능입니다.',
     },
     why: {
       en: 'Orchestration moved from user-built tools into the product. Gas Town, an experiment from January 2026, had already shown the problems of running dozens of agents: roles, persistent tasks, merging.',
-      ko: '사용자가 직접 만들던 오케스트레이션이 제품 안으로 들어왔습니다. 2026년 1월에 나온 실험작 Gas Town은 에이전트 수십 개를 함께 돌릴 때 생기는 역할, 작업 유지, 병합 문제를 먼저 드러냈습니다.',
+      ko: '사용자가 직접 만들던 오케스트레이션이 제품 안으로 들어왔습니다. 2026년 1월에 나온 실험 프로젝트 Gas Town은 에이전트 수십 개를 함께 돌릴 때 생기는 역할 분담, 작업 상태 유지, 병합 문제를 먼저 드러냈습니다.',
     },
     from: [
       {
         id: 'claude-code',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://www.anthropic.com/news/claude-opus-4-6',
         note: {
           en: 'Multiple coordinated Claude Code sessions',
           ko: '여러 Claude Code 세션의 협업',
@@ -3099,7 +3106,8 @@ export const aiMapNodes: AiMapNode[] = [
       {
         id: 'mcp',
         relation: 'lineage',
-        evidence: 'inferred',
+        evidence: 'documented',
+        source: 'https://github.com/webmachinelearning/webmcp',
         note: {
           en: 'Tool model brought into the web page',
           ko: '도구 모델을 웹 페이지 안으로',
@@ -3139,7 +3147,7 @@ export const aiMapNodes: AiMapNode[] = [
       ko: '에이전트가 자료를 정리해 서로 연결된 마크다운 노트로 관리하는 방식입니다.',
     },
     why: {
-      en: 'It popularised compiling knowledge once into files the agent reads, instead of re-retrieving raw chunks for every question.',
+      en: 'It popularized compiling knowledge once into files the agent reads, instead of re-retrieving raw chunks for every question.',
       ko: '질문마다 원문 조각을 다시 찾는 대신, 지식을 한 번 정리해 파일로 쌓아 두는 방식을 널리 알렸습니다.',
     },
     from: [
@@ -3147,6 +3155,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'rag',
         relation: 'response',
         evidence: 'documented',
+        source: 'https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f',
         note: {
           en: 'Accumulates synthesis instead of retrieving from scratch',
           ko: '매번 찾는 대신 정리한 결과를 축적',
@@ -3156,6 +3165,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'agents-md',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f',
         note: {
           en: 'A CLAUDE.md or AGENTS.md file defines the wiki',
           ko: '지침 파일로 위키 규칙을 정의',
@@ -3183,7 +3193,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'Cyber capability started to gate releases. Fable 5, a public model of the same class, was suspended three days after its June 2026 launch under a US export control directive and returned on July 1.',
-      ko: '사이버 보안 능력이 모델의 공개 범위를 정하기 시작했습니다. 같은 등급의 공개용 모델 Fable 5는 2026년 6월 출시 사흘 만에 미국 수출 통제 명령으로 중단됐다가 7월 1일 다시 열렸습니다.',
+      ko: '사이버 보안 능력에 따라 모델의 공개 범위가 정해지기 시작했습니다. 같은 등급의 공개용 모델 Fable 5는 2026년 6월 출시 사흘 만에 미국 수출 통제 명령으로 중단됐다가 7월 1일 재개되었습니다.',
     },
     from: [],
     sources: [
@@ -3222,6 +3232,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'deepseek-v3',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://arxiv.org/abs/2606.19348',
         note: {
           en: 'DeepSeekMoE framework and multi-token prediction',
           ko: 'DeepSeekMoE와 다중 토큰 예측',
@@ -3231,6 +3242,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'on-policy-distillation',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://arxiv.org/abs/2606.19348',
         note: {
           en: 'merges domain experts into one model',
           ko: '분야별 모델을 하나로 통합',
@@ -3240,9 +3252,10 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'grpo',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://arxiv.org/abs/2606.19348',
         note: {
           en: 'GRPO used in RL post-training',
-          ko: '후처리 강화학습에 사용',
+          ko: '사후 학습의 강화학습 단계에 사용',
         },
       },
     ],
@@ -3286,7 +3299,8 @@ export const aiMapNodes: AiMapNode[] = [
       {
         id: 'nano-banana',
         relation: 'lineage',
-        evidence: 'inferred',
+        evidence: 'documented',
+        source: 'https://deepmind.google/models/gemini-omni/',
         note: {
           en: 'Edit by conversation, extended to video',
           ko: '대화형 편집을 영상으로 확장',
@@ -3314,7 +3328,7 @@ export const aiMapNodes: AiMapNode[] = [
     weight: 1,
     what: {
       en: 'Speculative decoding that drafts tokens semi-parallel and verifies as many as load and confidence justify.',
-      ko: '서버 부하와 확신도에 맞춰 검증할 토큰 수를 정하는 추측 디코딩입니다.',
+      ko: '토큰을 반병렬(semi-parallel)로 제안하고, 서버 부하와 확신도에 맞춰 검증할 개수를 정하는 추측 디코딩입니다.',
     },
     why: {
       en: 'DeepSeek reports 57-85% faster per-user generation in live V4 serving and released the code and checkpoints.',
@@ -3325,6 +3339,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'speculative-decoding',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://arxiv.org/abs/2607.05147',
         note: {
           en: 'Draft-then-verify framework',
           ko: '제안하고 검증하는 구조',
@@ -3334,6 +3349,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'deepseek-v4',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://arxiv.org/abs/2607.05147',
         note: {
           en: 'Deployed in live V4 serving',
           ko: 'V4 서비스에 적용',
@@ -3380,8 +3396,8 @@ export const aiMapNodes: AiMapNode[] = [
     ],
     sources: [
       {
-        title: 'TechCrunch on GPT-Live',
-        url: 'https://techcrunch.com/2026/07/08/openai-releases-new-voice-models-for-more-natural-live-conversations/',
+        title: 'Introducing GPT-Live (OpenAI)',
+        url: 'https://openai.com/index/introducing-gpt-live/',
       },
     ],
     posts: [],
@@ -3395,17 +3411,18 @@ export const aiMapNodes: AiMapNode[] = [
     weight: 2,
     what: {
       en: 'A major MCP revision that removes sessions and the handshake and formalizes extensions.',
-      ko: '세션과 초기 핸드셰이크를 없애고 확장 체계를 정식으로 만든 MCP의 큰 개정판입니다.',
+      ko: '세션과 초기 핸드셰이크를 없애고 확장 체계를 공식화한 MCP의 큰 개정판입니다.',
     },
     why: {
       en: 'Any server instance can handle any request, so remote servers scale like ordinary web services.',
-      ko: '어느 서버가 요청을 받아도 처리할 수 있어, 원격 서버를 일반 웹 서비스처럼 늘릴 수 있습니다.',
+      ko: '어느 서버가 요청을 받아도 처리할 수 있어, 원격 서버를 일반 웹 서비스처럼 확장할 수 있습니다.',
     },
     from: [
       {
         id: 'mcp',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://blog.modelcontextprotocol.io/posts/2026-07-28/',
         note: {
           en: 'Same protocol, stateless core',
           ko: '같은 프로토콜의 무상태 코어',
@@ -3415,6 +3432,7 @@ export const aiMapNodes: AiMapNode[] = [
         id: 'mcp-apps',
         relation: 'lineage',
         evidence: 'documented',
+        source: 'https://blog.modelcontextprotocol.io/posts/2026-07-28/',
         note: {
           en: 'Extensions framework formally includes MCP Apps',
           ko: '확장 체계에 정식 포함',
@@ -3451,7 +3469,7 @@ export const aiMapNodes: AiMapNode[] = [
         evidence: 'inferred',
         note: {
           en: 'Harness as a thing to design and swap',
-          ko: '설계하고 교체하는 대상으로서의 하네스',
+          ko: '하네스를 설계하고 교체하는 대상으로 봄',
         },
       },
       {
@@ -3460,7 +3478,7 @@ export const aiMapNodes: AiMapNode[] = [
         evidence: 'inferred',
         note: {
           en: 'Open alternative to vendor coding agents',
-          ko: '회사 전용 코딩 에이전트의 공개 대안',
+          ko: '특정 업체 코딩 에이전트의 공개 대안',
         },
       },
     ],
@@ -3485,7 +3503,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'OpenAI said it meets the Critical threshold for cybersecurity and made it refuse advanced tasks such as writing proof-of-concept exploits.',
-      ko: 'OpenAI는 이 모델이 사이버 보안 위험의 Critical 기준에 해당한다고 밝혔고, 공격 코드 작성 같은 고급 작업은 거부하게 했습니다.',
+      ko: 'OpenAI는 이 모델이 사이버 보안 위험의 Critical 기준에 해당한다고 밝혔고, 개념 증명(PoC) 공격 코드 작성 같은 고급 작업은 거부하게 했습니다.',
     },
     from: [
       {
@@ -3495,15 +3513,6 @@ export const aiMapNodes: AiMapNode[] = [
         note: {
           en: 'next flagship generation',
           ko: '다음 세대 대표 모델',
-        },
-      },
-      {
-        id: 'claude-mythos',
-        relation: 'response',
-        evidence: 'inferred',
-        note: {
-          en: 'gated access for strong cyber capability',
-          ko: '강한 보안 능력이 공개 방식을 제한',
         },
       },
       {
@@ -3662,14 +3671,14 @@ export const aiMapStories: AiMapStory[] = [
       {
         id: 'deepseek-r1',
         say: {
-          ko: '만드는 방법이 공개되고, 작은 모델로도 옮겨집니다.',
+          ko: '추론 모델을 만드는 방법이 공개되고, 작은 모델로도 증류됩니다.',
           en: 'The recipe went public and was distilled into small models.',
         },
       },
       {
         id: 'claude-3-7-sonnet',
         say: {
-          ko: '추론이 별도 모델이 아니라 조절할 수 있는 값이 됩니다.',
+          ko: '추론이 별도 모델에서 조절 가능한 설정으로 바뀝니다.',
           en: 'Reasoning became a setting rather than a separate model.',
         },
       },
