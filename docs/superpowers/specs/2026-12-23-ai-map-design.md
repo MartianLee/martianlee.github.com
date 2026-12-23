@@ -2,7 +2,7 @@
 
 - 날짜: 2026-12-23
 - 상태: 저자 검토 대기 (배치는 "궤도 먼저"로 확정, Codex와 서브에이전트 리뷰 반영)
-- 목업: https://claude.ai/artifact/76fF9QYsrbpDQrBkBsmKW3 (실제 데이터, 비공개)
+- 목업: `.notes/ai-map/mockup/` (실제 데이터, 레포에 넣지 않음)
 - 목업 원본과 조사 자료: `.notes/ai-map/` (git 제외)
 
 ## 1. 목적
