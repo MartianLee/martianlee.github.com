@@ -1,0 +1,178 @@
+---
+slug: '2026-12-23-openrouter-analysis'
+title: 'OpenRouter: What Sits Behind a Single Model Name?'
+crawlertitle: 'OpenRouter: What Sits Behind a Single Model Name?'
+summary: 'When you call a model on OpenRouter, whose servers answer? I counted the providers behind 321 models through the public API and compared the 71 endpoints that serve one of them. With charts, this note covers how the router picks a provider, how far you can trust that choice, and which settings fit which job.'
+date: 2026-12-23 23:00:00 +0900
+categories: posts
+tags: ['openrouter', 'llm', 'model-routing', 'ai-gateway', 'inference', 'architecture']
+topic: ai-infrastructure
+stage: budding
+author: MartianLee
+kind: note
+shortTitle: 'OpenRouter'
+---
+
+OpenRouter lets you call AI models from many companies with one API key. You name a model, and OpenRouter picks the company (the provider) that will run it. This note looks at how that choice is made and how much of it you can safely hand over.
+
+**The short version:**
+
+- **The same name does not mean the same terms.** Providers list 71 options (endpoints) for one model. Priced at their public rates, the same request costs 42 times as much at the most expensive one as at the cheapest. Leaving out the pricey fast tiers, it is still 24 times.
+- **The router matters most where providers compete.** 55% of the models I checked have only one provider.
+- **Outage and data risks remain.** A provider can break its promises, and OpenRouter itself can go down.
+
+```mermaid
+flowchart LR
+  A["Your app"] --> K["Check API key"]
+  K --> F["Keep providers<br/>that qualify"]
+  F --> R["Router<br/>picks one"]
+  R --> P["Provider runs model"]
+  P -->|"success"| A
+  P -->|"failure"| R
+```
+
+## One model, 71 endpoints
+
+On December 23, 2026, the model with the most endpoints was `deepseek-v4.1-flash-1214`: 48 providers running 71 endpoints. An endpoint here is one option a provider offers for running the model, with its own price and terms. Some companies list several, split by region or speed tier.
+
+<EndpointField lang="en" />
+
+Three things stand out as you change the conditions.
+
+1. **The cheapest option comes with a catch.** Ornn has the lowest request cost, but it returns at most 4,096 tokens per request. That makes it a poor fit for generating long code in one go.
+2. **Input price is not the same ranking as real cost.** The endpoint with the fourth-lowest input price came 12th on request cost. Its output and cache-read prices were higher. Agents resend the same context over and over, so check the cache-read price too.
+3. **34 of the 71 do not disclose their quantization.** Quantization stores a model's weights in fewer bits to save memory and compute.
+
+Undisclosed does not mean bad. OpenRouter says it [has not seen quantization alone hurt tool-call quality](https://openrouter.ai/blog/announcements/auto-exacto/). When tool-call quality differs between providers, it more often blames the parser, the program that turns model output into tool calls.
+
+Choosing the provider well does change quality. In March 2026 OpenRouter began factoring tool-call quality into routing, for requests that use tools. Right after the switch, error rates on the four models it reported fell by 16% to 88%. The models stayed the same. Only the order of providers changed.
+
+## Fewer than half the models give you a choice of provider
+
+Few models have that many providers. I took OpenRouter's model list, removed aliases, the free, batch and secure-hardware (TEE) versions and similar entries, and counted providers for the remaining 321. "Open weights" in the chart means the model files are public, so any company can run them. Closed models can have several providers too, when clouds such as AWS or Google Cloud also offer them.
+
+<StackedBars chart="openrouter-providers" lang="en" />
+
+For 176 of them (55%), there is one provider. If that company has an outage, nobody else on OpenRouter can run the same model for you. What OpenRouter offers here is a single API and a single bill. To fall over to a different model, you have to name the backup yourself.
+
+Usage, however, concentrates on models with several providers. OpenRouter [says](https://openrouter.ai/blog/announcements/how-we-rebuilt-provider-routing/) about 77% of requests go to models served by more than one.
+
+## It weighs price, waiting and failures together
+
+Until October 2026, except for requests that use tools, OpenRouter chose providers almost entirely by input price. Slow or unreliable providers still won requests because they were cheap. Some set a low input price and made up the difference on output or cached tokens.
+
+The new router compares **what it costs to get one usable answer**. It adds waiting time to the price, then the cost of retrying after failures. If a provider fails one time in five, it counts 1.25 attempts per good answer. This cost is a score for ranking providers, not the amount you are billed.
+
+<RoutingCostLab lang="en" />
+
+The real router also accounts for rate limits (429s) and tool-call quality. It works from recent traffic, so when a provider's condition changes, the result shifts within minutes. It does not always send you to first place, either. Providers with similar costs share requests, and those far behind still get a trickle so the router can tell when they recover.
+
+Within a conversation, it tries to stay with the provider it chose first. Switching would throw away the cache built up so far. Sending the same `session_id` with each request groups them as one conversation.
+
+Requests that use tools are the exception. [Auto Exacto](https://openrouter.ai/docs/guides/routing/auto-exacto), which is on by default, reorders providers on every such request by tool-call quality and speed, so the provider can change mid-conversation. If the cache matters more, append `:floor` to the model name to turn it off. `:floor` tells the router to put the cheapest provider first.
+
+## Cost up 6%, response time down 19%
+
+To compare the two routers, OpenRouter took a sample of open-weight models and alternated between the routers in three-hour blocks for a week.
+
+<SwitchbackChart lang="en" />
+
+Cost per request rose 6%. In return, the median time to finish a response fell 19%, and the share of requests that hit at least one 429 dropped from 7.1% to 3.8%. For a product with someone waiting on the other end, that is worth paying a little more for.
+
+Batch work with a loose deadline is different. If the model supports the [Batch API](https://openrouter.ai/docs/guides/features/batch-api), it typically costs half as much. Results usually arrive within 24 hours, though Google Vertex can take up to 96. If the model does not support it, use `:floor` to put price first.
+
+For open-weight models with two or more providers, the pricier fast tiers (priority) are also in the default pool. If you need a ceiling on cost, set `provider.max_price` in dollars per million tokens, for example `{"prompt": 0.2, "completion": 0.8}`. If no endpoint qualifies, the request does not run.
+
+## How far can you trust a provider?
+
+Your prompt passes through OpenRouter to a provider's servers, and each provider has its own data policy. That is why there is a ZDR (Zero Data Retention) setting, which limits routing to providers that have promised not to keep your data after processing.
+
+The setting has an exception that is easy to miss. Under the [Safety Retention](https://openrouter.ai/docs/guides/features/zdr) tier, added in October 2026, OpenRouter or a provider may keep requests to prevent abuse. Unless you are on an enterprise account, this tier is allowed by default even when you send `zdr: true`. To exclude it as well, enforce ZDR in your account's privacy settings and choose "ZDR only". ZDR does not cover tools such as web search.
+
+In November 2026 the promise not to keep data itself came into question. Security researchers found signs that some providers had been compromised or were not following their data policies. OpenRouter [removed three providers and took 125 endpoints off the ZDR list](https://openrouter.ai/blog/announcements/data-processing-incidents-on-inference-providers/). It said the findings showed no breach of OpenRouter itself.
+
+On December 21 it described [a way to test providers with bait](https://openrouter.ai/blog/announcements/provider-canary-testing/).
+
+```mermaid
+flowchart LR
+  B["Prompt with bait<br/>links and fake keys"] --> P["Provider"]
+  P --> D["Response done"]
+  D --> Q{"Is the bait<br/>used later?"}
+  Q -->|"yes"| V["Signs the prompt was<br/>kept or leaked"]
+  Q -->|"no"| N["No violation<br/>found"]
+```
+
+Fresh bait is made for every request, so any hit can be traced to the endpoint that received it. The probes cover all 1,436 endpoints across 88 providers. Separate checks look for providers running a different model than advertised or passing requests to another company.
+
+The method has limits. If a provider stores prompts and nobody ever touches the bait, nothing shows up.
+
+Two stronger options launched the same day. For sensitive data, look at these first.
+
+- **[Verified ZDR](https://openrouter.ai/blog/announcements/verified-zdr/):** uses only providers that pass an independent audit every quarter or Stripe's vendor security assessment. Turn on "Verified ZDR only" in your privacy settings. It is separate from Safety Retention, so you still need to choose "ZDR only" as above.
+- **[`:tee`](https://openrouter.ai/blog/announcements/tee-encrypted-inference/):** runs only on isolated hardware whose memory the provider's own operators cannot read. OpenRouter still sees the request in plaintext, and 16 models support it.
+
+## What happens when OpenRouter goes down?
+
+If one provider stops and another runs the same model, OpenRouter sends you there. But every request has to get its API key checked by OpenRouter first. When that step fails, having many providers does not help. It failed twice in February 2026.
+
+<OutageStrip lang="en" />
+
+After the outages, OpenRouter added safeguards that stop an empty cache from flooding the database, and internal failures now return 503 instead of 401. If your service cannot afford to stop, it is still worth keeping a direct connection to one provider as a bypass.
+
+## What are the fees?
+
+Token prices are the provider's list prices. OpenRouter takes its fee when you buy credits.
+
+| Method                       | Fee                                                               |
+| ---------------------------- | ----------------------------------------------------------------- |
+| Card top-up (Standard)       | 5.5%, $0.80 minimum                                               |
+| Card top-up (Business)       | 8%                                                                |
+| Crypto top-up (Standard)     | 5%, no minimum fee                                                |
+| Connecting your provider key | No fee up to $25,000 a month at list price, then 5% of list price |
+
+The minimum makes small card top-ups expensive. On $5 the fee works out to 16%, and it only settles at 5.5% from about $15. You are not charged model tokens for attempts that fail.
+
+In August 2026, Stripe [agreed to acquire OpenRouter](https://openrouter.ai/blog/announcements/openrouter-is-joining-stripe/), and the deal [closed on November 10](https://x.com/OpenRouter/status/2120241577649909899). OpenRouter says its routing will stay neutral. For a company that divides requests among competing providers, that is worth watching.
+
+## Settings by situation
+
+| Situation                          | Setting                                                                              | What you accept                                                                |
+| ---------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| Prototype comparing several models | Defaults                                                                             | The provider can change between requests                                       |
+| Cost-sensitive batch work          | Batch API, or `:floor` and `max_price` where it is not supported                     | Results can take a long time, and the Batch API cannot be combined with ZDR    |
+| Agent that calls many tools        | Defaults and a stable `session_id`, or `:floor` if the cache matters more            | With the defaults, the provider can change mid-conversation and lose the cache |
+| Evaluations you want to compare    | Pin one provider, turn off fallbacks                                                 | You feel every outage at that provider                                         |
+| Sensitive data                     | Enforce ZDR and choose "ZDR only"; stricter still, add "Verified ZDR only" or `:tee` | Fewer models and providers to choose from                                      |
+| High volume on one closed model    | Call the model company's API directly, or connect its key to OpenRouter              | Calling directly gives up the single API and bill                              |
+
+Pinning matters most when you evaluate models. Otherwise you cannot tell whether a score changed because of the model or the provider.
+
+```json
+{
+  "model": "deepseek/deepseek-v4.1-flash-1214",
+  "messages": [{ "role": "user", "content": "..." }],
+  "provider": {
+    "only": ["parasail/fp8"],
+    "allow_fallbacks": false
+  }
+}
+```
+
+OpenRouter fits best **when you move between models that have several providers**. If you have settled on both a model and a provider and use them heavily, compare it with connecting directly.
+
+## What I did not verify
+
+- **I sent no paid requests.** I did not measure response quality or speed per endpoint, or the latency OpenRouter adds.
+- **Prices are a snapshot.** Endpoints and prices change often, so the 42x gap will move too.
+- **The router's code is not public.** Its behavior here comes from the official docs and blog, and the improvement figures come from OpenRouter's own experiment.
+
+## Related notes
+
+- [Chatwoot](/kb/2026-12-16-chatwoot-architecture): a product that uses OpenRouter to call the model that judges its support conversations.
+- [Ollama](/kb/2026-03-15-ollama-architecture): running models on your own machine instead of an outside provider.
+
+> Research date: 2026-12-23
+> Sources: OpenRouter public API (`/api/v1/models`, per-model `/endpoints`, `/endpoints/zdr`), official docs and blog
+> Counting: 321 models, after removing aliases, routers, `:free`, `:batch` and `:tee` variants and entries with no endpoints from a list of 489. A company's regions and tiers count as one provider.
+
+_Written with Claude Code_

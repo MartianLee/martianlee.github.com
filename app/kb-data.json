@@ -3,7 +3,7 @@
     {
       "id": "ai-infrastructure",
       "label": "AI Infrastructure",
-      "count": 37,
+      "count": 38,
       "slugs": [
         "2020-06-28-manjum-result",
         "2026-03-11-openclaw-architecture",
@@ -41,7 +41,8 @@
         "2026-09-09-deepseek-harness-hands-on",
         "2026-09-12-archify-architecture",
         "2026-10-07-minecraft-elden-ring-bridge",
-        "2026-10-08-passthrough-bridge-spectrum"
+        "2026-10-08-passthrough-bridge-spectrum",
+        "2026-12-23-openrouter-analysis"
       ]
     },
     {
@@ -747,6 +748,10 @@
       {
         "slug": "2026-05-30-weknora-architecture",
         "title": "WeKnora Architecture Analysis: What Does a Framework Look Like When It Combines RAG, ReAct Agent, and Wiki Mode?"
+      },
+      {
+        "slug": "2026-12-23-openrouter-analysis",
+        "title": "OpenRouter: What Sits Behind a Single Model Name?"
       }
     ],
     "2026-05-17-ruflo-architecture": [
@@ -1166,6 +1171,12 @@
         "slug": "2026-12-06-truss-architecture",
         "title": "Truss: If Agents Commit Their Proofs Too, Can We Trust the Code They Write?"
       }
+    ],
+    "2026-12-16-chatwoot-architecture": [
+      {
+        "slug": "2026-12-23-openrouter-analysis",
+        "title": "OpenRouter: What Sits Behind a Single Model Name?"
+      }
     ]
   },
   "forwardLinks": {
@@ -1545,6 +1556,10 @@
     "2026-12-16-chatwoot-architecture": [
       "2026-09-28-request-layers",
       "2026-09-29-activerecord-anatomy"
+    ],
+    "2026-12-23-openrouter-analysis": [
+      "2026-12-16-chatwoot-architecture",
+      "2026-03-15-ollama-architecture"
     ]
   },
   "postIndex": [
@@ -3502,6 +3517,23 @@
       "topic": "backend-architecture",
       "stage": "budding",
       "summary": "Chatwoot is an open-source customer support platform known as an alternative to Intercom and Zendesk. Over the past year it gained phone support and kept adding AI agent features. I read the code to trace a message from arrival to reply, see how conversations and calls reach agents, and follow how AI and people split the work. Then I checked what it has and what it lacks when viewed as a contact center product."
+    },
+    {
+      "slug": "2026-12-23-openrouter-analysis",
+      "title": "OpenRouter: What Sits Behind a Single Model Name?",
+      "shortTitle": "OpenRouter",
+      "date": "2026-12-23T14:00:00.000Z",
+      "tags": [
+        "openrouter",
+        "llm",
+        "model-routing",
+        "ai-gateway",
+        "inference",
+        "architecture"
+      ],
+      "topic": "ai-infrastructure",
+      "stage": "budding",
+      "summary": "When you call a model on OpenRouter, whose servers answer? I counted the providers behind 321 models through the public API and compared the 71 endpoints that serve one of them. With charts, this note covers how the router picks a provider, how far you can trust that choice, and which settings fit which job."
     }
   ],
   "graph": {
@@ -3509,7 +3541,7 @@
       {
         "id": "tag:architecture",
         "label": "architecture",
-        "count": 43
+        "count": 44
       },
       {
         "id": "tag:ai-agent",
@@ -3519,7 +3551,7 @@
       {
         "id": "tag:llm",
         "label": "llm",
-        "count": 25
+        "count": 26
       },
       {
         "id": "tag:paper-reading",
@@ -4905,8 +4937,16 @@
       {
         "source": "2026-12-16-chatwoot-architecture",
         "target": "tag:architecture"
+      },
+      {
+        "source": "2026-12-23-openrouter-analysis",
+        "target": "tag:llm"
+      },
+      {
+        "source": "2026-12-23-openrouter-analysis",
+        "target": "tag:architecture"
       }
     ]
   },
-  "generatedAt": "2026-12-17T01:30:09.445Z"
+  "generatedAt": "2026-12-23T20:15:37.219Z"
 }

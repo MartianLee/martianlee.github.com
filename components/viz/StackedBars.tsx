@@ -41,7 +41,9 @@ export default function StackedBars({ chart, lang = 'ko' }: { chart: string; lan
                     </span>
                   )}
                 </span>
-                <div className="bg-line relative h-7 overflow-hidden rounded">
+                <div
+                  className={`relative h-7 overflow-hidden rounded ${c.hideTrack ? '' : 'bg-line'}`}
+                >
                   {c.segments.map((s) => {
                     const seg = (
                       <div

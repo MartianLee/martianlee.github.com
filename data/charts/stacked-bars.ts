@@ -26,6 +26,8 @@ export interface Chart {
   bars: Bar[]
   axisMax: number
   ticks: number[]
+  /** 막대 뒤의 빈 칸이 또 하나의 구간처럼 보일 때 숨긴다. */
+  hideTrack?: boolean
   title: Record<Lang, string>
   caption: Record<Lang, string>
   /** 측정 출처 링크. 없으면 출처 이름만 적는다. */
@@ -299,4 +301,47 @@ charts['hyperframes-capture-mode'] = {
   },
   source: HF_SOURCE,
   firstCol: { ko: '캡처 방식', en: 'Capture method' },
+}
+
+// 「OpenRouter 분석」. 2026-12-23 19:52 UTC에 /api/v1/models와 모델별 /endpoints를 받아 센 값.
+// 별칭(~), 라우터(openrouter/), :free·:batch·:tee 변형, 엔드포인트가 빈 항목을 뺀 321개. 같은 제공자의 지역·등급은 하나로 센다.
+charts['openrouter-providers'] = {
+  segments: [
+    { key: 'one', fill: 'bg-ink/25', label: { ko: '제공자 1곳', en: '1 provider' } },
+    { key: 'few', fill: 'bg-ink/60', label: { ko: '2~4곳', en: '2–4' } },
+    { key: 'many', fill: 'bg-accent', label: { ko: '5곳 이상', en: '5 or more' } },
+  ],
+  bars: [
+    {
+      name: 'open',
+      label: { ko: '공개 가중치', en: 'Open weights' },
+      values: { one: 76, few: 35, many: 36 },
+      total: 147,
+    },
+    {
+      name: 'closed',
+      label: { ko: '비공개', en: 'Closed' },
+      values: { one: 100, few: 63, many: 11 },
+      total: 174,
+    },
+  ],
+  axisMax: 180,
+  ticks: [0, 60, 120, 180],
+  hideTrack: true,
+  unit: { ko: '', en: '' },
+  digits: 0,
+  title: {
+    ko: '모델 321개의 제공자 수.',
+    en: 'How many providers serve each of 321 models.',
+  },
+  caption: {
+    ko: '맨 왼쪽 칸의 모델은 제공자가 한 곳뿐이라 라우터가 고를 것이 없습니다.',
+    en: 'Models in the leftmost segment have a single provider, so the router has nothing to choose.',
+  },
+  source: {
+    ko: 'OpenRouter 모델 API, 2026-12-23',
+    en: 'OpenRouter models API, 2026-12-23',
+  },
+  sourceUrl: 'https://openrouter.ai/api/v1/models',
+  firstCol: { ko: '모델 종류', en: 'Model type' },
 }

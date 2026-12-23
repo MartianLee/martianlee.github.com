@@ -32,6 +32,10 @@ import FrameTimeline from './viz/FrameTimeline'
 import FrameLadder from './viz/FrameLadder'
 import OccluderScan from './viz/OccluderScan'
 import ChunkStrips from './viz/ChunkStrips'
+import EndpointField from './viz/EndpointField'
+import RoutingCostLab from './viz/RoutingCostLab'
+import SwitchbackChart from './viz/SwitchbackChart'
+import OutageStrip from './viz/OutageStrip'
 
 export const components: MDXComponents = {
   Image,
@@ -67,4 +71,8 @@ export const components: MDXComponents = {
   FrameLadder,
   OccluderScan,
   ChunkStrips,
+  EndpointField,
+  RoutingCostLab,
+  SwitchbackChart,
+  OutageStrip,
 }
