@@ -119,6 +119,41 @@ export interface UIStrings {
     home: string
     posts: string
   }
+  aiMap: {
+    lede: string
+    updated: string
+    mapLabel: string
+    panelLabel: string
+    viewLabel: string
+    views: { orbit: string; line: string }
+    keyLabel: string
+    zoomIn: string
+    zoomOut: string
+    fit: string
+    hint: string
+    startTitle: string
+    startIntro: string
+    way: { orbit: string; line: string }
+    startOpen: string
+    /** why each of the suggested entries is a good first stop, by entry id */
+    starts: Record<'chatgpt' | 'mcp' | 'claude-code' | 'o1', string>
+    readTitle: string
+    read: string
+    clear: string
+    why: string
+    posts: string
+    from: string
+    to: string
+    compare: string
+    sources: string
+    inferred: string
+    listTitle: string
+    listIntro: string
+    listOpen: string
+    roots: string
+    more: string
+    editorial: string
+  }
 }
 
 export const ui: Record<Lang, UIStrings> = {
@@ -244,6 +279,50 @@ export const ui: Record<Lang, UIStrings> = {
       home: '← Back home',
       posts: 'Browse posts',
     },
+    aiMap: {
+      lede: 'From one chatbot to agents that write code and drive browsers: a map of where AI technologies and tools came from, and what they led to, from 2023 to 2026.',
+      updated: 'Last updated {date}',
+      mapLabel:
+        'AI map. Use the arrow keys to move between entries in date order and Enter to open one.',
+      panelLabel: 'Entry details',
+      viewLabel: 'Layout',
+      views: { orbit: 'Orbit', line: 'Timeline' },
+      keyLabel: 'Color key',
+      zoomIn: 'Zoom in',
+      zoomOut: 'Zoom out',
+      fit: 'Fit',
+      hint: 'Click a dot to light its lineage · drag to pan · ⌘/Ctrl + wheel to zoom',
+      startTitle: 'Where to start',
+      startIntro: 'Each dot is one technology or event.',
+      way: {
+        orbit: 'Time runs outward: inner rings are older, outer rings are recent.',
+        line: 'Time runs from left to right.',
+      },
+      startOpen: 'Open one of these first, or pick any dot.',
+      starts: {
+        chatgpt: 'The chat window that started the race',
+        mcp: 'A shared way to connect tools and data',
+        'claude-code': 'A coding agent that works in the terminal',
+        o1: 'A model that reasons before it answers',
+      },
+      readTitle: 'How to read it',
+      read: 'Color is the field. Dot size is an editorial rating of importance. Solid lines are lineage that a source states, dashed lines are inferred. Pick a dot and grey lines show what to compare it with. A white ring means this blog has a related post.',
+      clear: '← Clear',
+      why: 'What changed',
+      posts: 'Related posts on this blog',
+      from: 'Where it came from',
+      to: 'What it led to',
+      compare: 'Compare with',
+      sources: 'Sources',
+      inferred: 'inferred',
+      listTitle: 'Every entry',
+      listIntro: 'Everything on the map in date order.',
+      listOpen: 'Click a name to open it on the map.',
+      roots: 'Before 2023',
+      more: 'More',
+      editorial:
+        'Which entries appear, and the size of their dots, is an editorial call. Dashed links are inferred.',
+    },
   },
   ko: {
     nav: { projects: '프로젝트', writing: '글', notes: '노트', about: '소개' },
@@ -366,6 +445,48 @@ export const ui: Record<Lang, UIStrings> = {
       mars: '지금은 화성에서 오는 답장도 {d} 걸립니다. 이 페이지는 오고 있지 않습니다.',
       home: '← 홈으로',
       posts: '글 둘러보기',
+    },
+    aiMap: {
+      lede: '챗봇 하나에서 시작해 코드를 쓰고 브라우저를 움직이는 에이전트까지, 2023년부터 2026년까지 AI 기술과 도구가 무엇에서 나와 무엇으로 이어졌는지 그린 지도입니다.',
+      updated: '마지막 갱신 {date}',
+      mapLabel: 'AI 지도입니다. 방향키로 항목을 날짜순으로 옮겨 다니고 Enter로 엽니다.',
+      panelLabel: '항목 정보',
+      viewLabel: '배치',
+      views: { orbit: '궤도', line: '연표' },
+      keyLabel: '분야별 색',
+      zoomIn: '확대',
+      zoomOut: '축소',
+      fit: '전체 보기',
+      hint: '점을 누르면 계보가 켜집니다 · 끌어서 이동 · ⌘/Ctrl+휠로 확대',
+      startTitle: '어디부터 볼까요?',
+      startIntro: '점 하나가 기술이나 사건 하나입니다.',
+      way: {
+        orbit: '시간은 바깥으로 흐릅니다. 안쪽 궤도가 과거, 바깥쪽이 최근입니다.',
+        line: '시간은 왼쪽에서 오른쪽으로 흐릅니다.',
+      },
+      startOpen: '아래 항목부터 열어 보거나 아무 점이나 눌러 보세요.',
+      starts: {
+        chatgpt: '경쟁의 출발점이 된 대화창',
+        mcp: '도구와 데이터를 연결하는 공통 규약',
+        'claude-code': '터미널에서 일하는 코딩 에이전트',
+        o1: '답하기 전에 추론하는 모델',
+      },
+      readTitle: '읽는 법',
+      read: '색은 분야입니다. 점의 크기는 이 지도가 매긴 중요도입니다. 실선은 출처가 직접 밝힌 계보이고, 점선은 추정한 계보입니다. 점을 고르면 비교하거나 대안으로 볼 기술이 회색 선으로 이어집니다. 흰 테두리는 이 블로그에 관련 글이 있다는 표시입니다.',
+      clear: '← 선택 해제',
+      why: '무엇이 달라졌나',
+      posts: '이 블로그의 관련 글',
+      from: '어디에서 왔나',
+      to: '무엇으로 이어졌나',
+      compare: '견주어 볼 기술',
+      sources: '출처',
+      inferred: '추정',
+      listTitle: '전체 목록',
+      listIntro: '지도에 있는 항목을 날짜순으로 정리했습니다.',
+      listOpen: '이름을 누르면 지도에서 열립니다.',
+      roots: '2023년 이전',
+      more: '자세히',
+      editorial: '항목 선정과 점의 크기는 편집 판단입니다. 점선으로 그린 관계는 추정입니다.',
     },
   },
 }

@@ -1,0 +1,587 @@
+/* The AI map (/ai-map). Every selector is aim- prefixed; colours and fonts come from the --rh-* tokens where one exists.
+   The chart is a night instrument in both themes, like the globe on /about, so its ink does not follow the theme. */
+
+.aim-lede {
+  max-width: 46ch;
+  margin: 0;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+
+.aim-chart {
+  /* the engine strokes the timeline's lane names with --port */
+  --port: var(--rh-port);
+  --aim-port2: #171413;
+  --aim-ink: #ebe4d6;
+  --aim-muted: #a59c8b;
+  --aim-line: #332d27;
+  --aim-ring: #4a4138;
+  --aim-link: #f6ab83;
+  background: var(--rh-port);
+  color: var(--aim-ink);
+  color-scheme: dark;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.aim-chart :focus-visible {
+  outline: 2px solid var(--rh-accent);
+  outline-offset: 2px;
+}
+.aim-vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- controls ---------- */
+.aim-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  padding: 12px var(--rh-gutter);
+  border-bottom: 1px solid var(--aim-line);
+}
+.aim-seg {
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--aim-line);
+  border-radius: 99px;
+}
+.aim-seg button {
+  padding: 9px 16px;
+  border-radius: 99px;
+  font: 500 13px/1 var(--rh-mono);
+  color: var(--aim-muted);
+  cursor: pointer;
+}
+.aim-seg button[aria-pressed='true'] {
+  background: var(--aim-ink);
+  color: var(--rh-port);
+}
+.aim-key {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 500 13px/1 var(--rh-mono);
+}
+.aim-key li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 0;
+}
+.aim-key li::before {
+  content: '';
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+/* ---------- stage: the map and its panel ---------- */
+.aim-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+}
+.aim-port {
+  position: relative;
+  min-width: 0;
+  height: min(82vh, 860px);
+  min-height: 560px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 50%, #1d1715, var(--rh-port) 62%);
+}
+.aim-port svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.aim-port svg.is-dragging {
+  cursor: grabbing;
+}
+.aim-port svg.is-zoomed {
+  touch-action: none;
+}
+.aim-port:has(svg.is-flat) .aim-zoom {
+  display: none;
+}
+.aim-zoom {
+  position: absolute;
+  right: 10px;
+  bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.aim-zoom button {
+  min-width: 40px;
+  height: 40px;
+  padding: 0 11px;
+  border: 1px solid var(--aim-line);
+  border-radius: 99px;
+  background: var(--aim-port2);
+  font: 500 13px/1 var(--rh-mono);
+  cursor: pointer;
+}
+.aim-hint {
+  position: absolute;
+  top: 14px;
+  left: var(--rh-gutter);
+  max-width: 190px;
+  margin: 0;
+  font: 400 13px/1.4 var(--rh-mono);
+  color: var(--aim-muted);
+  pointer-events: none;
+}
+
+/* ---------- what the engine draws ---------- */
+.aim-ring {
+  fill: none;
+  stroke: var(--aim-line);
+}
+.aim-ring.is-year {
+  stroke: var(--aim-ring);
+}
+.aim-tick {
+  fill: var(--aim-muted);
+  font: 500 13px var(--rh-mono);
+  text-anchor: middle;
+}
+.aim-lname {
+  fill: var(--aim-ink);
+  font: 500 14px var(--rh-mono);
+}
+.aim-lband {
+  fill: #fff;
+  opacity: 0.022;
+}
+.aim-e {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 1.1;
+  opacity: 0.24;
+  vector-effect: non-scaling-stroke;
+  transition: opacity 0.25s;
+}
+.aim-e.is-inferred {
+  stroke-dasharray: 3 4;
+}
+.has-lit .aim-e {
+  opacity: 0.05;
+}
+.has-lit .aim-e.is-on {
+  stroke-width: 1.9;
+  opacity: 0.95;
+}
+.aim-e.is-response,
+.has-lit .aim-e.is-response {
+  stroke: var(--aim-muted);
+  stroke-dasharray: none;
+  opacity: 0;
+}
+.has-lit .aim-e.is-response.is-on {
+  stroke-width: 1.3;
+  opacity: 0.75;
+}
+.aim-route {
+  fill: none;
+  stroke: var(--aim-ink);
+  stroke-width: 1.6;
+  stroke-dasharray: 1 6;
+  stroke-linecap: round;
+  opacity: 0.6;
+}
+.aim-route.is-on {
+  opacity: 0.95;
+}
+.aim-mark {
+  pointer-events: none;
+}
+.aim-mark circle {
+  fill: var(--rh-port);
+  stroke: var(--aim-muted);
+}
+.aim-mark text {
+  fill: var(--aim-ink);
+  font: 500 11px/1 var(--rh-mono);
+  text-anchor: middle;
+}
+.aim-mark.is-on circle {
+  fill: var(--aim-ink);
+  stroke: var(--rh-port);
+}
+.aim-mark.is-on text {
+  fill: var(--rh-port);
+}
+.aim-lead {
+  fill: none;
+  stroke: var(--aim-muted);
+  stroke-width: 1;
+}
+.aim-n {
+  outline: none;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+.aim-hit {
+  fill: transparent;
+}
+.aim-dot {
+  fill: var(--c);
+  stroke: var(--rh-port);
+  stroke-width: 2;
+}
+.aim-mine {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.3;
+}
+.aim-n text {
+  fill: var(--aim-ink);
+  font: 500 13px var(--rh-serif);
+  paint-order: stroke;
+  stroke: var(--rh-port);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.aim-n.w3 text {
+  font-size: 16px;
+}
+.aim-n.is-nolabel text,
+.aim-n.is-nolabel .aim-lead {
+  display: none;
+}
+.has-lit .aim-n {
+  opacity: 0.2;
+}
+.has-lit .aim-n.is-on {
+  opacity: 1;
+}
+.aim-n.is-sel .aim-hit {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 3;
+}
+.aim-n.is-hover,
+.aim-n:focus-visible {
+  opacity: 1 !important;
+}
+.aim-n.is-hover text,
+.aim-n:focus-visible text {
+  display: block !important;
+}
+/* the ring around the dot is the focus indicator; an outline would box the label too */
+.aim-chart .aim-n:focus-visible {
+  outline: none;
+}
+.aim-n:focus-visible .aim-hit {
+  stroke: #fff;
+  stroke-width: 2;
+}
+.aim-e.is-off,
+.aim-n.is-off,
+.has-lit .aim-e.is-off,
+.has-lit .aim-n.is-off,
+.has-lit .aim-e.is-off.is-on,
+.has-lit .aim-n.is-off.is-on {
+  opacity: 0;
+  pointer-events: none;
+}
+.aim-n.is-late {
+  opacity: 0.09;
+  pointer-events: none;
+}
+.aim-n.is-new .aim-dot {
+  animation: aim-pop 0.5s;
+}
+@keyframes aim-pop {
+  0% {
+    transform: scale(0.2);
+  }
+  60% {
+    transform: scale(1.5);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* ---------- panel ---------- */
+.aim-panel {
+  min-width: 0;
+  height: min(82vh, 860px);
+  min-height: 560px;
+  padding: 24px 24px 28px;
+  overflow-y: auto;
+  border-left: 1px solid var(--aim-line);
+  background: var(--aim-port2);
+}
+.aim-panel h2 {
+  margin: 0 0 6px;
+  font: 700 28px/1.08 var(--rh-display);
+  letter-spacing: -0.02em;
+}
+.aim-chart .aim-panel h2:focus {
+  outline: none;
+}
+.aim-panel h3 {
+  margin: 24px 0 8px;
+  font: 500 13px/1.3 var(--rh-mono);
+  color: var(--aim-muted);
+}
+.aim-panel p {
+  margin: 0 0 12px;
+}
+.aim-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aim-meta {
+  font: 400 13px/1.5 var(--rh-mono);
+  color: var(--aim-muted);
+}
+.aim-meta b {
+  font-weight: 500;
+  color: var(--aim-ink);
+}
+.aim-meta i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.aim-lk {
+  display: block;
+  padding: 10px 0;
+  border-top: 1px solid var(--aim-line);
+  line-height: 1.35;
+}
+.aim-lk::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 9px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.aim-lk b {
+  font-weight: 500;
+}
+.aim-lk:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.aim-lk small {
+  display: block;
+  padding-left: 18px;
+  font-size: 14px;
+  color: var(--aim-muted);
+}
+.aim-out {
+  display: block;
+  padding: 5px 0;
+  line-height: 1.35;
+  color: var(--aim-link);
+  overflow-wrap: anywhere;
+}
+.aim-out:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.aim-clear {
+  height: 40px;
+  margin-bottom: 18px;
+  padding: 0 14px;
+  border: 1px solid var(--aim-line);
+  border-radius: 99px;
+  font: 500 13px/1 var(--rh-mono);
+  cursor: pointer;
+}
+.aim-narrow {
+  display: none;
+}
+
+/* ---------- the full list ---------- */
+.aim-all {
+  padding-block: 64px 80px;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+.aim-sech {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 40px;
+  margin-bottom: 28px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rh-ink);
+}
+.aim-sech h2 {
+  margin: 0;
+  font: 700 clamp(28px, 3.8vw, 44px) / 1.05 var(--rh-display);
+  letter-spacing: -0.02em;
+}
+.aim-sech p {
+  flex: 1 1 300px;
+  margin: 0;
+  color: var(--rh-muted);
+}
+.aim-yr {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 20px;
+  padding: 22px 0;
+  border-top: 1px solid var(--rh-line);
+}
+.aim-yr h3 {
+  margin: 0;
+  font: 800 34px/1 var(--rh-display);
+  font-stretch: 125%;
+}
+.aim-yr ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  columns: 2 320px;
+  column-gap: 40px;
+}
+.aim-yr li {
+  break-inside: avoid;
+  margin-bottom: 14px;
+  line-height: 1.4;
+}
+.aim-yr li i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 9px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.aim-name {
+  font-weight: 500;
+}
+.aim-name:hover {
+  color: var(--rh-accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.aim-yr li small {
+  margin-left: 8px;
+  font: 400 13px/1.4 var(--rh-mono);
+  color: var(--rh-muted);
+}
+.aim-yr li p {
+  margin: 2px 0 0 18px;
+  font-size: 15.5px;
+  color: var(--rh-muted);
+}
+.aim-yr details {
+  margin: 2px 0 0 18px;
+  font-size: 15px;
+}
+.aim-yr summary {
+  font: 400 13px/1.8 var(--rh-mono);
+  color: var(--rh-muted);
+  cursor: pointer;
+}
+.aim-yr details p {
+  margin-left: 0;
+}
+.aim-yr details a {
+  display: block;
+  padding: 3px 0;
+  color: var(--rh-accent-text);
+  overflow-wrap: anywhere;
+}
+.aim-foot {
+  max-width: 75ch;
+  margin: 40px 0 0;
+  font-size: 15px;
+  color: var(--rh-muted);
+}
+
+/* ---------- narrower screens ---------- */
+@media (width <= 980px) {
+  .aim-stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .aim-port {
+    height: 68vh;
+    min-height: 420px;
+  }
+  .aim-panel {
+    height: auto;
+    min-height: 0;
+    border-top: 1px solid var(--aim-line);
+    border-left: 0;
+  }
+  .aim-hint {
+    display: none;
+  }
+}
+/* phones: the timeline takes its full height, so vertical swipes keep scrolling the page. The layout is not known before
+   the script runs, so the default here is the timeline's. */
+@media (width < 640px) {
+  .aim-port {
+    height: var(--aim-line-h);
+    min-height: 0;
+  }
+  .aim-port[data-view='orbit'] {
+    /* room under the square dial for the zoom row, on short screens too */
+    height: max(58vh, calc(100vw + 100px));
+  }
+  /* a row under the dial: a column would cover the lane names on its rim */
+  .aim-zoom {
+    right: 8px;
+    bottom: 8px;
+    flex-direction: row;
+  }
+  .aim-wide {
+    display: none;
+  }
+  .aim-narrow {
+    display: inline;
+  }
+  .aim-key {
+    flex: 1 0 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .aim-key li {
+    flex: none;
+    white-space: nowrap;
+  }
+  .aim-yr {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aim-e,
+  .aim-n,
+  .aim-n.is-new .aim-dot {
+    animation: none;
+    transition: none;
+  }
+}
