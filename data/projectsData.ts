@@ -203,7 +203,7 @@ const projectsData: Project[] = [
     orb: 'shoulder',
     category: 'non-game',
     techStack: ['React', 'TypeScript', 'Next.js'],
-    demo: 'https://www.shoulder-check.cloud/',
+    demo: 'https://project-shoulder-check.vercel.app/',
     imgSrc: '/static/projects/shoulder-check.png',
     featured: true,
   },
