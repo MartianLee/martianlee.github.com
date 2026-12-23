@@ -10,7 +10,7 @@ import SectionContainer from '@/components/SectionContainer'
 export const metadata = genPageMetadata({
   title: 'Climate',
   description:
-    'Earth Driven Developer. Carbon-measurement and offset products built solo as Founder/CTO of TomorrowUse, plus an upcoming learning series on carbon.',
+    'Earth Driven Developer. Carbon-measurement and offset products built as co-founder/CTO and only engineer on the three-person TomorrowUse team, plus a learning series on carbon.',
 })
 
 export default function ClimatePage() {

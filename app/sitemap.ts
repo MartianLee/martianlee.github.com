@@ -1,5 +1,6 @@
 import { MetadataRoute } from 'next'
 import siteMetadata from '@/data/siteMetadata'
+import projectsData from '@/data/projectsData'
 import { canonicalBlogs, hasBothLanguages } from '@/lib/posts'
 
 export const dynamic = 'force-static'
@@ -21,7 +22,15 @@ export default function sitemap(): MetadataRoute.Sitemap {
     }
   }
 
-  const routes = ['', 'posts', 'projects', 'tags'].map((route) => ({
+  const routes = [
+    '',
+    'posts',
+    'projects',
+    ...projectsData.map((p) => `projects/${p.slug}`),
+    'about',
+    'climate',
+    'tags',
+  ].map((route) => ({
     url: `${siteUrl}/${route}`,
     lastModified: new Date().toISOString().split('T')[0],
   }))

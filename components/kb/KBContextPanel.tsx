@@ -3,16 +3,19 @@
 import Link from '@/components/Link'
 import kbData from 'app/kb-data.json'
 import type { KBData, KBBacklink, KBPostEntry } from '@/components/kb/types'
+import { formatPostDate } from '@/lib/post-date'
+import type { Lang } from '@/lib/ui-strings'
 import { relatedUnlinked } from '@/components/kb/graph/graphModel'
 
 const data = kbData as KBData
 
 interface KBContextPanelProps {
   slug: string
+  lang: Lang
   toc?: { value: string; url: string; depth: number }[]
 }
 
-export default function KBContextPanel({ slug, toc }: KBContextPanelProps) {
+export default function KBContextPanel({ slug, lang, toc }: KBContextPanelProps) {
   const noteBacklinks: KBBacklink[] = data.backlinks[slug] || []
   const noteForwardLinks: KBPostEntry[] = (data.forwardLinks[slug] || [])
     .map((s) => data.postIndex.find((p) => p.slug === s))
@@ -150,9 +153,7 @@ export default function KBContextPanel({ slug, toc }: KBContextPanelProps) {
             </div>
             <div className="flex justify-between">
               <span>Date</span>
-              <span style={{ color: 'var(--kb-text)' }}>
-                {new Date(note.date).toLocaleDateString('ko-KR')}
-              </span>
+              <span style={{ color: 'var(--kb-text)' }}>{formatPostDate(note.date, lang)}</span>
             </div>
             <div className="flex justify-between">
               <span>Tags</span>

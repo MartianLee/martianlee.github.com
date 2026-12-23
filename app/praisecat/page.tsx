@@ -4,7 +4,10 @@ import Link from '@/components/Link'
 import HorizonBand from '@/components/HorizonBand'
 import SectionContainer from '@/components/SectionContainer'
 
-export const metadata = genPageMetadata({ title: 'About' })
+export const metadata = genPageMetadata({
+  title: '칭찬할고양',
+  description: '칭찬할고양 앱의 개발자 정보, 계정 삭제 요청 방법, 개인정보처리방침입니다.',
+})
 
 export default function Page() {
   return (

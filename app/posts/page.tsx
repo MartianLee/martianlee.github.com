@@ -5,7 +5,11 @@ import tagData from 'app/tag-data.json'
 
 const POSTS_PER_PAGE = 10
 
-export const metadata = genPageMetadata({ title: 'Posts' })
+export const metadata = genPageMetadata({
+  title: 'Posts',
+  description:
+    'Engineering posts by MartianLee: measured performance work, how large codebases actually work, and things built from scratch.',
+})
 
 export default function BlogPage() {
   const posts = localizedList(listedBlogs())

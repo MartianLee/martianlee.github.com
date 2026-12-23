@@ -11,6 +11,7 @@ import Link from '@/components/Link'
 import MermaidRenderer from '@/components/MermaidRenderer'
 import type { KBData } from '@/components/kb/types'
 import { canonicalBlogs, postBySlug } from '@/lib/posts'
+import { formatPostDate } from '@/lib/post-date'
 import { fill, ui } from '@/lib/ui-strings'
 import type { Lang } from '@/lib/ui-strings'
 
@@ -63,9 +64,7 @@ export default function KBNoteView({ post, lang }: { post: Blog; lang: Lang }) {
                 className="flex flex-wrap items-center gap-3 font-mono text-xs"
                 style={{ color: 'var(--kb-text-muted)' }}
               >
-                <time dateTime={mainContent.date}>
-                  {new Date(mainContent.date).toLocaleDateString('ko-KR')}
-                </time>
+                <time dateTime={mainContent.date}>{formatPostDate(mainContent.date, lang)}</time>
                 {readingTime && (
                   <>
                     <span>&middot;</span>
@@ -122,6 +121,7 @@ export default function KBNoteView({ post, lang }: { post: Blog; lang: Lang }) {
         context={
           <KBContextPanel
             slug={slug}
+            lang={lang}
             toc={post.toc as unknown as { value: string; url: string; depth: number }[]}
           />
         }

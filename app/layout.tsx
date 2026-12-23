@@ -4,7 +4,7 @@ import 'pliny/search/algolia.css'
 import { Space_Grotesk, JetBrains_Mono, Newsreader } from 'next/font/google'
 import localFont from 'next/font/local'
 import { Analytics, AnalyticsConfig } from 'pliny/analytics'
-import { SearchProvider, SearchConfig } from 'pliny/search'
+import SiteSearchProvider from '@/components/SiteSearchProvider'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import siteMetadata from '@/data/siteMetadata'
@@ -67,7 +67,7 @@ export const metadata: Metadata = {
     url: './',
     siteName: siteMetadata.title,
     images: [siteMetadata.socialBanner],
-    locale: 'ko_KR',
+    locale: 'en_US',
     type: 'website',
   },
   alternates: {
@@ -122,10 +122,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="bg-paper text-ink antialiased" suppressHydrationWarning>
         <ThemeProviders>
           <Analytics analyticsConfig={siteMetadata.analytics as AnalyticsConfig} />
-          <SearchProvider searchConfig={siteMetadata.search as SearchConfig}>
+          <SiteSearchProvider>
             <Header />
             <main id="main">{children}</main>
-          </SearchProvider>
+          </SiteSearchProvider>
           <Footer />
         </ThemeProviders>
       </body>

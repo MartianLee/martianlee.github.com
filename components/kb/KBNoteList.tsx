@@ -1,7 +1,8 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from '@/components/Link'
+import { formatPostDate } from '@/lib/post-date'
 import kbData from 'app/kb-data.json'
 import type { KBData, KBPostEntry } from '@/components/kb/types'
 
@@ -18,9 +19,8 @@ const TOPIC_PRIORITY: Record<string, number> = {
   'ai-infrastructure': 1,
 }
 
-function relativeDate(dateStr: string): string {
+function relativeDate(dateStr: string, now: Date): string {
   const date = new Date(dateStr)
-  const now = new Date()
   const diffMs = now.getTime() - date.getTime()
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
   if (diffDays === 0) return 'today'
@@ -33,6 +33,9 @@ function relativeDate(dateStr: string): string {
 export default function KBNoteList() {
   const [activeTopic, setActiveTopic] = useState<string | null>(null)
   const [sortBy, setSortBy] = useState<'date' | 'connections'>('date')
+  // "7d ago" depends on when it is read: the first render has to match the exported HTML, so it prints the date itself
+  const [now, setNow] = useState<Date | null>(null)
+  useEffect(() => setNow(new Date()), [])
 
   const filteredNotes = useMemo(() => {
     const notes: KBPostEntry[] = activeTopic
@@ -177,7 +180,9 @@ export default function KBNoteList() {
                   className="mt-1 flex items-center gap-2 text-[10px]"
                   style={{ color: 'var(--kb-text-muted)' }}
                 >
-                  <span>{relativeDate(note.date)}</span>
+                  <span>
+                    {now ? relativeDate(note.date, now) : formatPostDate(note.date, 'en')}
+                  </span>
                   {backlinkCount > 0 && (
                     <>
                       <span>&middot;</span>

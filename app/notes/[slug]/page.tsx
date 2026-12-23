@@ -1,8 +1,8 @@
-import { allBlogs } from '.contentlayer/generated'
+import { visibleBlogs } from '@/lib/posts'
 import { redirect } from 'next/navigation'
 
 export const generateStaticParams = async () => {
-  return allBlogs.map((p) => ({
+  return visibleBlogs().map((p) => ({
     slug: p.slug,
   }))
 }

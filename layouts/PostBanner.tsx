@@ -6,7 +6,7 @@ import type { Blog } from '.contentlayer/generated'
 import Comments from '@/components/Comments'
 import Link from '@/components/Link'
 import SectionContainer from '@/components/SectionContainer'
-import siteMetadata from '@/data/siteMetadata'
+import { commentsEnabled } from '@/lib/comments'
 import ScrollTopAndComment from '@/components/ScrollTopAndComment'
 
 interface LayoutProps {
@@ -37,7 +37,7 @@ export default function PostMinimal({ content, next, prev, children }: LayoutPro
         </div>
         <div className="reading-measure">
           <div className="prose max-w-none py-4">{children}</div>
-          {siteMetadata.comments && (
+          {commentsEnabled && (
             <div className="pt-10" id="comment">
               <Comments slug={slug} />
             </div>

@@ -15,12 +15,16 @@ export function localizedList(blogs: Blog[]): LocalizedListItem[] {
   })
 }
 
+/** Every doc in both languages that may have a page: drafts only show up in development. */
+export function visibleBlogs(): Blog[] {
+  const isProduction = process.env.NODE_ENV === 'production'
+  return isProduction ? allBlogs.filter((p) => !p.draft) : allBlogs
+}
+
 /** One doc per slug, English preferred, sorted newest-first. */
 export function canonicalBlogs(): Blog[] {
-  const isProduction = process.env.NODE_ENV === 'production'
-  const source = isProduction ? allBlogs.filter((p) => !p.draft) : allBlogs
   const bySlug = new Map<string, Blog>()
-  for (const p of source) {
+  for (const p of visibleBlogs()) {
     const existing = bySlug.get(p.slug)
     if (!existing || p.language === 'en') bySlug.set(p.slug, p)
   }

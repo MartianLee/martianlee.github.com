@@ -1,10 +1,9 @@
-import { allBlogs } from '.contentlayer/generated'
 import { notFound } from 'next/navigation'
 import KBNotePreview from '@/components/kb/KBNotePreview'
-import { postBySlug } from '@/lib/posts'
+import { postBySlug, visibleBlogs } from '@/lib/posts'
 
 export const generateStaticParams = async () => {
-  return allBlogs.map((p) => ({ slug: p.slug }))
+  return visibleBlogs().map((p) => ({ slug: p.slug }))
 }
 
 export default async function KBPreviewPage(props: { params: Promise<{ slug: string }> }) {

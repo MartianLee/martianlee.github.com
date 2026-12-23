@@ -1,6 +1,7 @@
 import type { Blog } from '.contentlayer/generated'
 import { components } from '@/components/MDXComponents'
 import { MDXLayoutRenderer } from 'pliny/mdx-components'
+import { formatPostDate } from '@/lib/post-date'
 
 /** The bare note shown inside the link preview iframe, in either language. */
 export default function KBNotePreview({ post }: { post: Blog }) {
@@ -14,7 +15,9 @@ export default function KBNotePreview({ post }: { post: Blog }) {
           {post.title}
         </h1>
         <div className="mt-2 font-mono text-xs" style={{ color: 'var(--kb-text-muted)' }}>
-          <time dateTime={post.date}>{new Date(post.date).toLocaleDateString('ko-KR')}</time>
+          <time dateTime={post.date}>
+            {formatPostDate(post.date, post.language === 'ko' ? 'ko' : 'en')}
+          </time>
         </div>
       </header>
 

@@ -21,10 +21,8 @@ import rehypePrismPlus from 'rehype-prism-plus'
 import rehypePresetMinify from 'rehype-preset-minify'
 import { readFileSync, readdirSync } from 'fs'
 import siteMetadata from './data/siteMetadata'
-import { allCoreContent, sortPosts } from 'pliny/utils/contentlayer.js'
 
 const root = process.cwd()
-const isProduction = process.env.NODE_ENV === 'production'
 const disableMermaid = process.env.DISABLE_REHYPE_MERMAID === 'true'
 
 function hasMermaidBlocks(): boolean {
@@ -39,11 +37,13 @@ function hasMermaidBlocks(): boolean {
   }
 }
 
+const isEnglish = (doc) => /\.en\.mdx$/.test(doc._raw.sourceFileName)
+
 const computedFields: ComputedFields = {
   readingTime: { type: 'json', resolve: (doc) => readingTime(doc.body.raw) },
   language: {
     type: 'string',
-    resolve: (doc) => (/\.en\.mdx$/.test(doc._raw.sourceFileName) ? 'en' : 'ko'),
+    resolve: (doc) => (isEnglish(doc) ? 'en' : 'ko'),
   },
   slug: {
     type: 'string',
@@ -69,7 +69,8 @@ function createTagCount(allBlogs) {
   }
   const canonical = [...bySlug.values()]
   canonical.forEach((file) => {
-    if (file.tags && (!isProduction || file.draft !== true)) {
+    // no NODE_ENV check: CI runs `contentlayer2 build` without it, so drafts used to be counted there
+    if (file.tags && file.draft !== true) {
       file.tags.forEach((tag: string) => {
         const formattedTag = slug(tag)
         tagCount[formattedTag] = (tagCount[formattedTag] || 0) + 1
@@ -79,19 +80,15 @@ function createTagCount(allBlogs) {
   writeFileSync('./app/tag-data.json', JSON.stringify(tagCount))
 }
 
-function createSearchIndex(allBlogs) {
+async function createSearchIndex(allDocuments) {
   if (
     siteMetadata?.search?.provider === 'kbar' &&
     siteMetadata.search.kbarConfig.searchDocumentsPath
   ) {
-    const bySlug = new Map<string, (typeof allBlogs)[number]>()
-    for (const p of allBlogs) {
-      const existing = bySlug.get(p.slug)
-      if (!existing || p.language === 'en') bySlug.set(p.slug, p)
-    }
+    const { buildSearchIndex } = await import('./scripts/search-index.mjs')
     writeFileSync(
       `public/${siteMetadata.search.kbarConfig.searchDocumentsPath}`,
-      JSON.stringify(allCoreContent(sortPosts([...bySlug.values()])))
+      JSON.stringify(buildSearchIndex(allDocuments))
     )
     console.log('Local search index generated...')
   }
@@ -131,8 +128,10 @@ export const Blog = defineDocumentType(() => ({
         datePublished: doc.date,
         dateModified: doc.lastmod || doc.date,
         description: doc.summary,
-        image: doc.images ? doc.images[0] : siteMetadata.socialBanner,
-        url: `${siteMetadata.siteUrl}/${doc._raw.flattenedPath.replace(/\.en$/, '')}`,
+        image: new URL(doc.images ? doc.images[0] : siteMetadata.socialBanner, siteMetadata.siteUrl)
+          .href,
+        inLanguage: isEnglish(doc) ? 'en' : 'ko',
+        url: `${siteMetadata.siteUrl}/${isEnglish(doc) ? '' : 'ko/'}${doc._raw.flattenedPath.replace(/\.en$/, '')}`,
       }),
     },
   },
@@ -212,7 +211,7 @@ export default makeSource({
   onSuccess: async (importData) => {
     const { allDocuments } = await importData()
     createTagCount(allDocuments)
-    createSearchIndex(allDocuments)
+    await createSearchIndex(allDocuments)
     const { generateKBData } = await import('./scripts/generate-kb-data.mjs')
     generateKBData(allDocuments)
   },

@@ -14,7 +14,7 @@ export async function generateMetadata(props: {
   const tag = decodeTag(params.tag)
   return genPageMetadata({
     title: tag,
-    description: `${siteMetadata.title} ${tag} tagged content`,
+    description: `Posts and study notes tagged "${tag}" on ${siteMetadata.title}.`,
     alternates: {
       canonical: './',
       types: {

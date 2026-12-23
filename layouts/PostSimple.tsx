@@ -6,6 +6,7 @@ import Comments from '@/components/Comments'
 import Link from '@/components/Link'
 import SectionContainer from '@/components/SectionContainer'
 import siteMetadata from '@/data/siteMetadata'
+import { commentsEnabled } from '@/lib/comments'
 import ScrollTopAndComment from '@/components/ScrollTopAndComment'
 
 interface LayoutProps {
@@ -33,7 +34,7 @@ export default function PostLayout({ content, next, prev, children }: LayoutProp
         </header>
         <div className="reading-measure pt-9">
           <div className="prose max-w-none">{children}</div>
-          {siteMetadata.comments && (
+          {commentsEnabled && (
             <div className="pt-10" id="comment">
               <Comments slug={slug} />
             </div>

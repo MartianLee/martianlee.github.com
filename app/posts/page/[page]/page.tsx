@@ -1,3 +1,5 @@
+import { Metadata } from 'next'
+import { genPageMetadata } from 'app/seo'
 import ListLayout from '@/layouts/ListLayoutWithTags'
 import { listedBlogs, localizedList } from '@/lib/posts'
 import tagData from 'app/tag-data.json'
@@ -9,6 +11,18 @@ export const generateStaticParams = async () => {
   const paths = Array.from({ length: totalPages }, (_, i) => ({ page: (i + 1).toString() }))
 
   return paths
+}
+
+export async function generateMetadata(props: {
+  params: Promise<{ page: string }>
+}): Promise<Metadata> {
+  const { page } = await props.params
+  return genPageMetadata({
+    title: `Posts, page ${page}`,
+    description: `Page ${page} of all engineering posts by MartianLee.`,
+    // page 1 is the same list as /posts
+    ...(page === '1' && { alternates: { canonical: '/posts' } }),
+  })
 }
 
 export default async function Page(props: { params: Promise<{ page: string }> }) {

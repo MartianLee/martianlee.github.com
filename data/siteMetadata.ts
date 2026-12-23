@@ -6,7 +6,7 @@ const siteMetadata: PlinyConfig = {
   headerTitle: "MartianLee's Dev Blog",
   description:
     "MartianLee's tech blog exploring web development, software architecture, and AI/LLM technologies.",
-  language: 'ko-KR',
+  language: 'en', // <html lang>; Korean pages are switched by scripts/set-html-lang.mjs
   theme: 'system', // system, dark or light
   siteUrl: 'https://martianlee.github.io',
   siteRepo: 'https://github.com/MartianLee/martianlee.github.com',

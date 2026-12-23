@@ -1,17 +1,17 @@
 import { writeFileSync, mkdirSync, existsSync } from 'fs'
 import path from 'path'
-import GithubSlugger, { slug } from 'github-slugger'
+import { slug } from 'github-slugger'
 import { escape } from 'pliny/utils/htmlEscaper.js'
 import siteMetadata from '../data/siteMetadata.ts'
 import tagData from '../app/tag-data.json' with { type: 'json' }
 import { allBlogs } from '../.contentlayer/generated/index.mjs'
-import { sortPosts } from 'pliny/utils/contentlayer.js'
+import { feedPosts, postUrl } from './feed-posts.mjs'
 
-const generateRssItem = (config, post) => `
+const generateRssItem = (config, post, lang) => `
   <item>
-    <guid>${config.siteUrl}/posts/${post.slug}</guid>
+    <guid>${postUrl(config.siteUrl, post, lang)}</guid>
     <title>${escape(post.title)}</title>
-    <link>${config.siteUrl}/posts/${post.slug}</link>
+    <link>${postUrl(config.siteUrl, post, lang)}</link>
     ${post.summary && `<description>${escape(post.summary)}</description>`}
     <pubDate>${new Date(post.date).toUTCString()}</pubDate>
     <author>${config.email} (${config.author})</author>
@@ -19,18 +19,18 @@ const generateRssItem = (config, post) => `
   </item>
 `
 
-const generateRss = (config, posts, page = 'feed.xml') => `
+const generateRss = (config, posts, page, lang) => `
   <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
     <channel>
       <title>${escape(config.title)}</title>
       <link>${config.siteUrl}/posts</link>
       <description>${escape(config.description)}</description>
-      <language>${config.language}</language>
+      <language>${lang}</language>
       <managingEditor>${config.email} (${config.author})</managingEditor>
       <webMaster>${config.email} (${config.author})</webMaster>
       <lastBuildDate>${new Date(posts[0].date).toUTCString()}</lastBuildDate>
       <atom:link href="${config.siteUrl}/${page}" rel="self" type="application/rss+xml"/>
-      ${posts.map((post) => generateRssItem(config, post)).join('')}
+      ${posts.map((post) => generateRssItem(config, post, lang)).join('')}
     </channel>
   </rss>
 `
@@ -48,25 +48,23 @@ function writeFeed(relPath, content) {
   }
 }
 
-async function generateRSS(config, allBlogs, page = 'feed.xml') {
-  const publishPosts = allBlogs.filter((post) => post.draft !== true && post.kind !== 'note')
-  // RSS for blog post
-  if (publishPosts.length > 0) {
-    const rss = generateRss(config, sortPosts(publishPosts))
-    writeFeed(page, rss)
-  }
-
-  if (publishPosts.length > 0) {
-    for (const tag of Object.keys(tagData)) {
-      const filteredPosts = allBlogs.filter((post) => post.tags.map((t) => slug(t)).includes(tag))
-      const rss = generateRss(config, filteredPosts, `tags/${tag}/${page}`)
-      writeFeed(path.join('tags', tag, page), rss)
-    }
-  }
+function generateFeed(page, posts, lang) {
+  if (posts.length > 0) writeFeed(page, generateRss(siteMetadata, posts, page, lang))
 }
 
 const rss = () => {
-  generateRSS(siteMetadata, allBlogs)
+  // one feed per language: a single feed with both listed every post twice under the same guid
+  for (const lang of ['en', 'ko']) {
+    const page = lang === 'ko' ? 'ko/feed.xml' : 'feed.xml'
+    const posts = feedPosts(allBlogs, lang).filter((post) => post.kind !== 'note')
+    generateFeed(page, posts, lang)
+  }
+  // tag feeds mirror the tag pages, which list study notes too
+  const canonical = feedPosts(allBlogs, 'en')
+  for (const tag of Object.keys(tagData)) {
+    const posts = canonical.filter((post) => post.tags.map((t) => slug(t)).includes(tag))
+    generateFeed(`tags/${tag}/feed.xml`, posts, 'en')
+  }
   console.log('RSS feed generated...')
 }
 export default rss

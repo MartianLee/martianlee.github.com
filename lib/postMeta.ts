@@ -9,6 +9,7 @@ export function buildPostMetadata(post: Blog): Metadata {
   const slug = post.slug
   const both = hasBothLanguages(slug)
   const base = siteMetadata.siteUrl.replace(/\/+$/, '')
+  const prefix = post.language === 'ko' && both ? '/ko' : ''
   const authorList = post.authors || ['default']
   const authors = authorList
     .map((a) => coreContent(allAuthors.find((p) => p.slug === a) as Authors)?.name)
@@ -24,15 +25,18 @@ export function buildPostMetadata(post: Blog): Metadata {
     title: post.title,
     description: post.summary,
     keywords: post.tags,
-    alternates: both
-      ? {
-          languages: {
-            en: `${base}/posts/${slug}`,
-            ko: `${base}/ko/posts/${slug}`,
-            'x-default': `${base}/posts/${slug}`,
-          },
-        }
-      : undefined,
+    // this replaces the root layout's alternates as a whole, so the canonical and the feed are repeated here
+    alternates: {
+      canonical: post.canonicalUrl || `${base}${prefix}/posts/${slug}`,
+      types: { 'application/rss+xml': `${base}${prefix}/feed.xml` },
+      ...(both && {
+        languages: {
+          en: `${base}/posts/${slug}`,
+          ko: `${base}/ko/posts/${slug}`,
+          'x-default': `${base}/posts/${slug}`,
+        },
+      }),
+    },
     openGraph: {
       title: post.title,
       description: post.summary,

@@ -9,6 +9,7 @@ import PostLink from '@/components/PostLink'
 import PostToc from '@/components/posts/PostToc'
 import ScrollTopAndComment from '@/components/ScrollTopAndComment'
 import siteMetadata from '@/data/siteMetadata'
+import { commentsEnabled } from '@/lib/comments'
 import { hasNumberedHeadings, parseToc } from '@/lib/headings'
 import { formatPostDate } from '@/lib/post-date'
 import { fill, ui } from '@/lib/ui-strings'
@@ -104,13 +105,13 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
         {(prev?.slug || next?.slug) && (
           <nav className="rh-pn" aria-label={t.morePosts}>
             {prev?.slug && (
-              <PostLink slug={prev.slug} className="rh-pn-card">
+              <PostLink slug={prev.slug} lang={lang} className="rh-pn-card">
                 <span>{t.previous}</span>
                 <b>{prev.title}</b>
               </PostLink>
             )}
             {next?.slug && (
-              <PostLink slug={next.slug} className="rh-pn-card rh-pn-next">
+              <PostLink slug={next.slug} lang={lang} className="rh-pn-card rh-pn-next">
                 <span>{t.next}</span>
                 <b>{next.title}</b>
               </PostLink>
@@ -118,7 +119,7 @@ export default function PostLayout({ content, authorDetails, next, prev, childre
           </nav>
         )}
 
-        {siteMetadata.comments && (
+        {commentsEnabled && (
           <div className="rh-comments" id="comment">
             <Comments slug={slug} />
           </div>
