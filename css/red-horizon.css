@@ -463,6 +463,19 @@ html.dark {
     radial-gradient(circle at 36% 30%, #e0823e 0 4%, transparent 5%),
     radial-gradient(circle at 78% 58%, #4f7fae 0 4%, transparent 5%);
 }
+.rh-o-stadium {
+  --rh-a: #a9c8ee;
+  --rh-b: #1f3f78;
+  --rh-tex:
+    radial-gradient(ellipse 27% 17% at 50% 52%, #4f9a52 0 88%, transparent 91%),
+    radial-gradient(ellipse 31% 21% at 50% 52%, rgba(255, 255, 255, 0.7) 0 90%, transparent 93%),
+    repeating-radial-gradient(
+      ellipse 50% 40% at 50% 52%,
+      transparent 0 11%,
+      rgba(255, 255, 255, 0.28) 11% 13%,
+      transparent 13% 16%
+    );
+}
 /* one element: the second, smaller moonlet is its box-shadow */
 .rh-moonlet {
   position: absolute;

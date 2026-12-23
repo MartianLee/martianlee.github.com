@@ -10,6 +10,7 @@ export const ORB_KEYS = [
   'tracker',
   'sontab',
   'animal',
+  'stadium',
 ] as const
 export type OrbKey = (typeof ORB_KEYS)[number]
 
@@ -65,6 +66,27 @@ const projectsData: Project[] = [
     aiTools: ['Claude Code (Opus + Fable, Design Records in docs/)'],
     github: 'https://github.com/MartianLee/hanji',
     imgSrc: '/static/projects/hanji.png',
+    featured: true,
+  },
+  {
+    title: 'Open Stadium View',
+    slug: 'open-stadium-view',
+    kind: 'Web App',
+    kindKo: '웹 앱',
+    description:
+      'Pick a seat in a 3D stadium and see the field from eye level. It covers 17 real venues, from Anfield to Jamsil Baseball Stadium, modeled from public information, and you can change the time, weather and how full the stands are. Each venue has a research document that marks every value as confirmed, calculated or estimated. The models are simplified, so the real view may differ.',
+    descriptionKo:
+      '3D 경기장에서 좌석을 고르면 그 자리의 눈높이에서 경기장이 어떻게 보이는지 보여 주는 웹 앱입니다. 안필드부터 잠실야구장까지 실제 경기장 17곳을 공개된 자료로 모델링했고, 시간대와 날씨, 관중이 찬 정도를 바꿔 볼 수 있습니다. 경기장마다 조사 문서를 두고 수치 하나하나를 확인·계산·추정으로 구분해 적었습니다. 단순화한 모델이라 실제 시야와는 다를 수 있습니다.',
+    summary: 'Pick a stadium seat and see the field from eye level, across 17 real venues in 3D.',
+    summaryKo: '경기장 좌석을 고르면 그 자리에서 보이는 시야를 3D로 보여 주는 웹 앱입니다.',
+    orb: 'stadium',
+    category: 'non-game',
+    techStack: ['Three.js', 'React', 'TypeScript', 'Vite', 'Vitest'],
+    workflow: ['GitHub Actions: Test + Build', 'GitHub Pages Auto Deploy'],
+    aiTools: ['Claude Code (Opus 5.5 + 5.6, Ticket Queue)', 'Codex (Reviews)'],
+    github: 'https://github.com/MartianLee/open-stadium-view',
+    demo: 'https://martianlee.github.io/open-stadium-view/?stadium=anfield',
+    imgSrc: '/static/projects/open-stadium-view.webp',
     featured: true,
   },
   {
