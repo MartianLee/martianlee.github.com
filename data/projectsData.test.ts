@@ -20,3 +20,15 @@ test('every project has short EN/KO one-liners and a known orb', () => {
   }
   assert.equal(orbs.size, 12, 'each project has its own orb')
 })
+
+test('highlights lead the list, with a screenshot and up to three facts in EN and KO', () => {
+  const highlights = projectsData.filter((p) => p.highlight)
+  assert.ok(highlights.length >= 1 && highlights.length <= 4)
+  assert.deepEqual(projectsData.slice(0, highlights.length), highlights)
+  for (const p of highlights) {
+    assert.ok(p.imgSrc, `${p.slug}: a highlight needs a screenshot`)
+    const { points, pointsKo } = p.highlight!
+    assert.ok(points.length >= 1 && points.length <= 3, `${p.slug}: ${points.length} points`)
+    assert.equal(points.length, pointsKo.length, `${p.slug}: EN and KO points differ in number`)
+  }
+})

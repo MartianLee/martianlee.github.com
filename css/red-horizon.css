@@ -488,80 +488,159 @@ html.dark {
   box-shadow: -12px 34px 0 -2px #b9ae8e;
 }
 
-/* ---------- project rows (home and /projects) ---------- */
-.rh-proj {
+/* ---------- projects: highlights (home and /projects), then one line each ---------- */
+/* .rh-hls stacks picture + facts on /projects; .rh-hls--pair puts the home's two side by side without the facts */
+.rh-hls {
+  display: grid;
+  gap: clamp(40px, 5vw, 64px);
+}
+.rh-hl {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 44px);
+  align-items: center;
+}
+.rh-hls--pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(20px, 3vw, 40px);
+}
+.rh-hls--pair .rh-hl {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-content: start;
+}
+.rh-hl-shot {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--rh-line);
+  border-radius: 8px;
+  background: var(--rh-space);
+}
+.rh-hl-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.rh-hl:hover .rh-hl-shot img {
+  transform: scale(1.015);
+}
+.rh-hl h3 {
+  margin: 12px 0 0;
+  font: 800 clamp(28px, 3.2vw, 40px) / 1.05 var(--rh-display);
+  letter-spacing: -0.02em;
+}
+.rh-hls--pair .rh-hl h3 {
+  margin: 0;
+  font-size: clamp(24px, 2.4vw, 30px);
+}
+.rh-hl h3 a {
+  transition: color 0.3s;
+}
+.rh-hl:hover h3 a,
+.rh-hl h3 a:focus-visible {
+  color: var(--rh-accent);
+}
+.rh-hl-sum {
+  margin: 12px 0 0;
+  font-size: 18px;
+  line-height: 1.55;
+}
+.rh-hls--pair .rh-hl-sum {
+  margin-top: 8px;
+  font-size: 16px;
+  color: var(--rh-muted);
+}
+.rh-hl-points {
+  list-style: none;
+  margin: 16px 0 20px;
+  padding: 0;
+  border-top: 1px solid var(--rh-line);
+}
+.rh-hl-points li {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--rh-line);
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--rh-muted);
+}
+.rh-also {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.rh-proj li {
-  overflow: hidden;
-}
-.rh-proj-row {
-  position: relative;
+.rh-also a {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: clamp(16px, 2.4vw, 32px);
-  align-items: center;
-  padding: 20px 0;
+  grid-template-columns: 200px minmax(0, 1fr) auto;
+  gap: 2px 20px;
+  align-items: baseline;
+  padding: 12px 0;
   border-bottom: 1px solid var(--rh-line);
 }
-.rh-proj-row:focus-visible {
+.rh-also a:focus-visible {
   outline-offset: -2px;
 }
-.rh-proj-row::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.rh-proj-row:hover .rh-orb i,
-.rh-proj-row:focus-visible .rh-orb i {
-  transform: translateX(-50%);
-}
-.rh-proj-main {
-  min-width: 0;
-}
-.rh-proj-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-  margin: 0;
-  font: 700 21px/1.15 var(--rh-display);
-  letter-spacing: -0.01em;
+.rh-also b {
+  font: 700 16px/1.3 var(--rh-display);
   transition: color 0.3s;
 }
-.rh-proj-row:hover .rh-proj-title,
-.rh-proj-row:focus-visible .rh-proj-title {
+.rh-also a:hover b,
+.rh-also a:focus-visible b {
   color: var(--rh-accent);
 }
-.rh-proj-desc {
-  display: block;
-  margin-top: 6px;
-  color: var(--rh-muted);
+.rh-also span {
   font-size: 16px;
   line-height: 1.5;
-  max-width: 62ch;
+  color: var(--rh-muted);
 }
-.rh-proj-stack {
+.rh-also i {
   font: 500 12px/1.4 var(--rh-mono);
   color: var(--rh-muted);
   white-space: nowrap;
-  padding-right: 8px;
 }
-@media (max-width: 860px) {
-  .rh-proj-stack {
-    display: none;
+.rh-also-line {
+  margin: clamp(24px, 3vw, 32px) 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--rh-line);
+  font-size: 16px;
+  line-height: 1.8;
+  color: var(--rh-muted);
+}
+.rh-also-line a {
+  color: var(--rh-ink);
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: var(--rh-line);
+  text-underline-offset: 4px;
+  transition: color 0.3s;
+}
+.rh-also-line a:hover,
+.rh-also-line a:focus-visible {
+  color: var(--rh-accent);
+  text-decoration-color: currentColor;
+}
+@media (max-width: 920px) {
+  .rh-hl {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .rh-proj-row {
-    grid-template-columns: auto minmax(0, 1fr);
+}
+@media (max-width: 760px) {
+  .rh-hls--pair {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+  .rh-also a {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .rh-also span {
+    grid-column: 1 / -1;
+    grid-row: 2;
   }
 }
 @media (max-width: 560px) {
-  .rh-proj-row {
-    align-items: start;
-  }
   .rh-tile {
     width: 72px;
     height: 60px;
@@ -1393,9 +1472,9 @@ html.dark .rh-lead {
   }
 }
 
-/* ---------- home sections: settle, pointer-lit planets, directional underlines, tenure bars ---------- */
-/* REF index.html 43 to 126. The section system, the project rows, .rh-chip, .rh-meta, .rh-lede, .rh-tile and .rh-orb above are
-   reused as they are; this block adds only what the home changes, scoped under .rh-proj, .rh-sec-head and the home's own classes. */
+/* ---------- home sections: settle, directional underlines, tenure bars ---------- */
+/* REF index.html 43 to 126. The section system, the project lists, .rh-chip, .rh-meta and .rh-lede above are
+   reused as they are; this block adds only what the home changes, scoped under .rh-sec-head and the home's own classes. */
 
 /* section titles settle as they arrive; useSettleOnView toggles .rh-pre and the title reads fine in both states */
 .rh-sec-head h2 {
@@ -1405,7 +1484,9 @@ html.dark .rh-lead {
   letter-spacing: 0.014em;
 }
 /* Korean wraps at spaces, not inside a word (no effect on the English copy); a word wider than its box still breaks */
-.rh-proj .rh-proj-main,
+.rh-hl,
+.rh-also,
+.rh-also-line,
 .rh-sec-head + .rh-lede,
 .rh-feat article,
 .rh-rows a span,
@@ -1414,61 +1495,7 @@ html.dark .rh-lead {
   overflow-wrap: break-word;
 }
 
-/* 01 projects: the pointer is the Sun. usePointerSun writes --rh-lx/--rh-ly, --rh-hx/--rh-hy, --rh-sx/--rh-sy, --rh-t0..2, --rh-d1/--rh-d2,
-   --rh-act, --rh-rx/--rh-ry and --rh-sc on each .rh-orb itself (the orb re-declares --rh-lx/--rh-ly, so a value set on an ancestor would be
-   ignored), --rh-act/--rh-gx/--rh-gy on its .rh-tile and --rh-mx on the row. The fallbacks below are the resting light. */
-.rh-proj {
-  /* REF's home has no sun token: the planets rest lit from the upper left. usePointerSun reads this token as the light it eases back to */
-  --rh-orb-lx: 36%;
-  --rh-orb-ly: 32%;
-  /* strength of the pool of light under the pointer. REF's 12% leaves the muted text at 4.38:1 at the peak on the light paper,
-     so the light theme runs it softer (8%: 4.63:1) and the dark theme keeps REF's value (6.1:1) */
-  --rh-pool: 8%;
-}
-html.dark .rh-proj {
-  --rh-pool: 12%;
-}
-.rh-proj .rh-proj-row {
-  isolation: isolate;
-}
-/* a pool of sunlight under the pointer (usePointerSun sets --rh-mx) */
-.rh-proj .rh-proj-row::before {
-  z-index: -1;
-  background: radial-gradient(
-    400px 150px at var(--rh-mx, 22%) 50%,
-    color-mix(in srgb, var(--rh-accent) var(--rh-pool), transparent),
-    transparent 72%
-  );
-  opacity: 0;
-  transition: opacity 0.5s ease;
-}
-.rh-proj .rh-proj-row:hover::before,
-.rh-proj .rh-proj-row:focus-visible::before {
-  opacity: 1;
-}
-.rh-proj .rh-tile {
-  perspective: 240px;
-}
-/* the lit row grows through --rh-sc, which usePointerSun eases, so the tilt and the scale share one transform */
-.rh-proj .rh-orb {
-  transform: rotateX(var(--rh-rx, 0deg)) rotateY(var(--rh-ry, 0deg)) scale(var(--rh-sc, 1));
-  transition: none;
-}
-/* highlight under the Sun and a terminator whose width and darkness grow with --rh-act */
-.rh-proj .rh-orb::after {
-  background:
-    radial-gradient(
-      circle at var(--rh-hx, 34%) var(--rh-hy, 30%),
-      rgb(255 248 236 / calc(var(--rh-act, 0) * 0.3)) 0,
-      transparent 24%
-    ),
-    radial-gradient(
-      circle at var(--rh-sx, 30%) var(--rh-sy, 28%),
-      transparent var(--rh-t0, 30%),
-      rgb(8 5 3 / var(--rh-d1, 0.42)) var(--rh-t1, 58%),
-      rgb(8 5 3 / var(--rh-d2, 0.9)) var(--rh-t2, 90%)
-    );
-}
+/* the wash of sunlight on a planet's tile (usePointerSun sets --rh-act, --rh-gx and --rh-gy) */
 .rh-glow {
   position: absolute;
   inset: 0;
@@ -1480,17 +1507,6 @@ html.dark .rh-proj {
   opacity: var(--rh-act, 0);
   pointer-events: none;
 }
-.rh-proj .rh-proj-stack {
-  transition:
-    color 0.3s,
-    transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.rh-proj .rh-proj-row:hover .rh-proj-stack,
-.rh-proj .rh-proj-row:focus-visible .rh-proj-stack {
-  color: var(--rh-ink);
-  transform: translateX(5px);
-}
-
 /* 02 posts: the underline and the rule above each post draw from the side you arrive and retract to the side you leave (--rh-o) */
 .rh-sec-head + .rh-lede {
   margin: 0 0 34px;
@@ -2936,37 +2952,13 @@ html.dark .rh-stage {
 }
 
 /* ---------- projects (Task 9) ---------- */
-/* REF inner/projects.src.html and inner/project.src.html. The list reuses the home's rows (.rh-proj, .rh-proj-row, .rh-tile, .rh-orb and
-   the pointer-lit rules above, driven by usePointerSun); this block adds the list's group heads and hint, the project band with its rising
-   planet, and the detail body (lede, framed screenshot, spec sheet, neighbors). */
-/* list: group heads and the hint line (REF .hint is .rh-sun-hint here: .rh-hint is the tenure hint) */
+/* REF inner/project.src.html: the count in a section head, the project band with its rising planet, and the detail body (lede, framed
+   screenshot, spec sheet, neighbors). The lists themselves are .rh-hls and .rh-also above. */
 .rh-sec-count {
   margin-left: auto;
   font: 500 12px/1 var(--rh-mono);
   color: var(--rh-muted);
   font-variant-numeric: tabular-nums;
-}
-.rh-sun-hint {
-  margin: 10px 0 0;
-  font: 500 11.5px/1.5 var(--rh-mono);
-  letter-spacing: 0.06em;
-  color: var(--rh-muted);
-  word-break: keep-all;
-  overflow-wrap: break-word;
-}
-.rh-sun-hint i {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 8px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 65% 35%, #fff6e2, var(--rh-accent) 70%);
-  vertical-align: -1px;
-}
-@media (hover: none) {
-  .rh-sun-hint {
-    display: none;
-  }
 }
 
 /* detail band (REF .band--project): the sun sits left in light and low right in dark, the planet is lit from the same side */
@@ -3140,7 +3132,7 @@ html.dark .rh-band--name {
     #b9ae8e;
 }
 
-/* pointer is the Sun, here for the hero and the neighbor planets (the rules for the rows are scoped to .rh-proj). usePointerSun writes
+/* pointer is the Sun, here for the hero and the neighbor planets. usePointerSun writes
    --rh-lx/--rh-ly (the light), --rh-hx/--rh-hy and --rh-act (the highlight) and, for the small planets, the live terminator
    (--rh-sx/--rh-sy, --rh-t0..2, --rh-d1/--rh-d2); until it writes, the band's own light (--rh-orb-lx / --rh-orb-ly) rests. */
 .rh-pnav .rh-orb::after {

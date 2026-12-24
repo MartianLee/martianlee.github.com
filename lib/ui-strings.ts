@@ -55,8 +55,11 @@ export interface UIStrings {
     morePosts: string
   }
   projectsPage: {
-    apps: string
-    games: string
+    highlights: string
+    others: string
+    details: string
+    /** `{list}` is replaced with the linked names, joined with ', ' */
+    alsoBuilt: string
     back: string
     game: string
     appTool: string
@@ -65,7 +68,6 @@ export interface UIStrings {
     workflow: string
     builtWithAI: string
     intro: string
-    sunHint: string
     kind: string
     source: string
     figure: string
@@ -213,8 +215,10 @@ export const ui: Record<Lang, UIStrings> = {
       morePosts: 'More posts',
     },
     projectsPage: {
-      apps: 'Apps & tools',
-      games: 'Games',
+      highlights: 'Highlights',
+      others: 'Also built',
+      details: 'Details →',
+      alsoBuilt: 'Also built: {list}.',
       back: '← Projects',
       game: 'Game',
       appTool: 'App / Tool',
@@ -223,7 +227,6 @@ export const ui: Record<Lang, UIStrings> = {
       workflow: 'Workflow',
       builtWithAI: 'Built with AI',
       intro: "Things I've built.",
-      sunHint: 'Your pointer is the Sun for every planet on this page.',
       kind: 'Kind',
       source: 'Source',
       figure: 'Fig. 1',
@@ -387,8 +390,10 @@ export const ui: Record<Lang, UIStrings> = {
       morePosts: '다른 글',
     },
     projectsPage: {
-      apps: '앱 & 도구',
-      games: '게임',
+      highlights: '하이라이트',
+      others: '그 밖의 작업',
+      details: '자세히 →',
+      alsoBuilt: '그 밖에 {list}도 만들었습니다.',
       back: '← 프로젝트',
       game: '게임',
       appTool: '앱 / 도구',
@@ -397,7 +402,6 @@ export const ui: Record<Lang, UIStrings> = {
       workflow: '워크플로우',
       builtWithAI: 'AI와 함께 제작',
       intro: '직접 만든 것들입니다.',
-      sunHint: '커서가 이 페이지 모든 행성의 태양입니다.',
       kind: '종류',
       source: '소스',
       figure: '그림 1',

@@ -33,9 +33,11 @@ export interface Project {
   aiTools?: string[]
   github?: string
   demo?: string
-  featured?: boolean
+  /** Set on the few projects shown large on the home and /projects: up to three facts, EN and KO. The rest get one line each. */
+  highlight?: { points: string[]; pointsKo: string[] }
 }
 
+// Highlights first, then the rest in the order the lists show them.
 const projectsData: Project[] = [
   {
     title: 'Hanji.md',
@@ -66,7 +68,18 @@ const projectsData: Project[] = [
     aiTools: ['Claude Code (Opus + Fable, Design Records in docs/)'],
     github: 'https://github.com/MartianLee/hanji',
     imgSrc: '/static/projects/hanji.png',
-    featured: true,
+    highlight: {
+      points: [
+        'A keystroke in a 4,000-line note shows up in about 15 ms',
+        'Performance budgets checked in CI',
+        'A Swift SDK for extensions',
+      ],
+      pointsKo: [
+        '4,000줄 문서에서도 키 입력 반영 약 15ms',
+        '지연 시간을 CI에서 매번 테스트',
+        'Swift 확장 SDK 제공',
+      ],
+    },
   },
   {
     title: 'Open Stadium View',
@@ -87,33 +100,34 @@ const projectsData: Project[] = [
     github: 'https://github.com/MartianLee/open-stadium-view',
     demo: 'https://martianlee.github.io/open-stadium-view/?stadium=anfield',
     imgSrc: '/static/projects/open-stadium-view.webp',
-    featured: true,
+    highlight: {
+      points: [
+        'From Anfield to Jamsil Baseball Stadium, built from public information',
+        'Every value marked as confirmed, calculated or estimated',
+        'Change the time, the weather and how full the stands are',
+      ],
+      pointsKo: [
+        '안필드부터 잠실야구장까지 실제 경기장 17곳',
+        '수치마다 확인·계산·추정을 구분해 기록',
+        '시간대·날씨·관중 밀도 조절',
+      ],
+    },
   },
   {
-    title: 'More Munch',
-    slug: 'more-munch',
-    kind: 'Web Service',
-    kindKo: '웹 서비스',
+    title: 'Sit and Solve',
+    slug: 'sit-and-solve',
+    kind: 'Puzzle Game',
+    kindKo: '퍼즐 게임',
     description:
-      'A lunch-recommendation service for office workers. It auto-collects nearby restaurants (discoverable via the OpenClaw skill-optimized API) and suggests a fresh lunch every day based on your visit history and ratings.',
+      'A cozy logic puzzle for Android, published on Google Play as 동물쏙쏙. Read the clue cards and seat each animal on the right tile: the duck wants blue ground, the fox sits just left of the duck, the hedgehog needs empty tiles around it. Every new animal brings a new rule, across 100 levels that grow from 4×4 to 6×6 grids.',
     descriptionKo:
-      '직장인을 위한 점심 추천 서비스입니다. 주변 식당을 자동으로 수집(OpenClaw 스킬 최적화 API로 탐색 가능)하고, 방문 이력과 평점을 바탕으로 매일 새로운 점심을 추천합니다.',
-    summary: 'Picks a fresh office lunch every day from nearby restaurants and your visit history.',
-    summaryKo: '주변 식당과 방문 기록을 바탕으로 매일 새로운 점심을 골라 주는 서비스입니다.',
-    orb: 'munch',
-    category: 'non-game',
-    techStack: [
-      'NestJS 11',
-      'TypeScript',
-      'SQLite',
-      'Kakao/Naver API Integration',
-      'OpenClaw Skill-Optimized API',
-      'Docker Compose',
-    ],
-    workflow: ['Docker Compose Deploy', 'API-First + Swagger'],
-    aiTools: ['Claude CLI (Primary Build)', 'OpenClaw Skill Integration'],
-    github: 'https://github.com/MartianLee/project-more-munch',
-    featured: true,
+      "구글 플레이에 '동물쏙쏙'이라는 이름으로 출시한 안드로이드 논리 퍼즐 게임입니다. 단서 카드를 읽고 동물마다 맞는 칸에 앉혀 줍니다. 오리는 파랑 땅에, 여우는 오리 바로 왼쪽에, 고슴도치는 주변 칸을 비워 둬야 하는 식입니다. 새 동물이 올 때마다 규칙이 하나씩 늘어나고, 4×4부터 6×6까지 100개 레벨로 이어집니다.",
+    summary: 'A cozy logic puzzle: read the clue cards and seat every animal on the right tile.',
+    summaryKo: '단서 카드를 읽고 동물마다 맞는 자리에 앉히는 논리 퍼즐 게임입니다.',
+    orb: 'animal',
+    category: 'game',
+    demo: 'https://play.google.com/store/apps/details?id=com.byulbyultech.sitandsolve',
+    imgSrc: '/static/projects/sit-and-solve.webp',
   },
   {
     title: 'CheerCat',
@@ -131,103 +145,6 @@ const projectsData: Project[] = [
     techStack: ['React Native', 'Firebase', 'TypeScript'],
     demo: 'https://play.google.com/store/apps/details?id=com.teiroleema.cheercat3',
     imgSrc: '/static/projects/cheercat.png',
-    featured: true,
-  },
-  {
-    title: 'Earth Invaders',
-    slug: 'earth-invaders',
-    kind: 'Arcade Game',
-    kindKo: '아케이드 게임',
-    description:
-      'A Phaser3 arcade shooter. Fend off the aliens invading Earth, classic arcade style.',
-    descriptionKo:
-      'Phaser3로 만든 아케이드 슈팅 게임입니다. 지구를 침공하는 외계인을 고전 아케이드 방식으로 막아냅니다.',
-    summary: 'A Phaser 3 arcade shooter: hold off the aliens invading Earth.',
-    summaryKo: '지구를 침공하는 외계인을 막는 Phaser 3 아케이드 슈팅 게임입니다.',
-    orb: 'invaders',
-    category: 'game',
-    techStack: ['Phaser3', 'TypeScript', 'Rollup', 'Vercel'],
-    workflow: ['Vercel Git Deploy'],
-    aiTools: ['GPT (Prompt Copy-Paste Start, ~2023)', 'Augment Code (Minor Support, mid-2025)'],
-    demo: 'https://phaser3-rollup-typescript-vercel.vercel.app/',
-    imgSrc: '/static/projects/earth-invaders.png',
-  },
-  {
-    title: 'Fish Tank Simulator',
-    slug: 'fish-tank-simulator',
-    kind: 'Idle Game',
-    kindKo: '방치형 게임',
-    description:
-      'A pixel-art idle productivity tool that blends a Pomodoro timer with an aquarium sim. Complete focus sessions to earn fish eggs, collect 12+ species, and grow your own tank.',
-    descriptionKo:
-      '뽀모도로 타이머와 아쿠아리움 시뮬레이션을 결합한 픽셀아트 방치형 생산성 도구입니다. 집중 세션을 완료해 물고기 알을 얻고, 12종 이상을 모아 나만의 수조를 키웁니다.',
-    summary: 'A pixel-art Pomodoro timer where finished focus sessions grow your aquarium.',
-    summaryKo: '집중 세션을 마칠 때마다 수조가 자라는 픽셀아트 뽀모도로 타이머입니다.',
-    orb: 'fish',
-    category: 'game',
-    techStack: ['Phaser3', 'TypeScript', 'Vercel'],
-    workflow: ['Vercel Git Deploy'],
-    aiTools: ['Augment Code + GPT-5/5.1 (Conversational Iteration, Oct 2025)'],
-    demo: 'https://phaser3-fish-tank.vercel.app/',
-    imgSrc: '/static/projects/phaser3-fish-tank.jpg',
-    featured: true,
-  },
-  {
-    title: 'Sit and Solve',
-    slug: 'sit-and-solve',
-    kind: 'Puzzle Game',
-    kindKo: '퍼즐 게임',
-    description:
-      'A cozy logic puzzle for Android, published on Google Play as 동물쏙쏙. Read the clue cards and seat each animal on the right tile: the duck wants blue ground, the fox sits just left of the duck, the hedgehog needs empty tiles around it. Every new animal brings a new rule, across 100 levels that grow from 4×4 to 6×6 grids.',
-    descriptionKo:
-      "구글 플레이에 '동물쏙쏙'이라는 이름으로 출시한 안드로이드 논리 퍼즐 게임입니다. 단서 카드를 읽고 동물마다 맞는 칸에 앉혀 줍니다. 오리는 파랑 땅에, 여우는 오리 바로 왼쪽에, 고슴도치는 주변 칸을 비워 둬야 하는 식입니다. 새 동물이 올 때마다 규칙이 하나씩 늘어나고, 4×4부터 6×6까지 100개 레벨로 이어집니다.",
-    summary: 'A cozy logic puzzle: read the clue cards and seat every animal on the right tile.',
-    summaryKo: '단서 카드를 읽고 동물마다 맞는 자리에 앉히는 논리 퍼즐 게임입니다.',
-    orb: 'animal',
-    category: 'game',
-    demo: 'https://play.google.com/store/apps/details?id=com.byulbyultech.sitandsolve',
-    imgSrc: '/static/projects/sit-and-solve.webp',
-    featured: true,
-  },
-  {
-    title: 'Shoulder Check',
-    slug: 'shoulder-check',
-    kind: 'Web App',
-    kindKo: '웹 앱',
-    description:
-      'A web app to calculate and track bag weight — a smart bag-weight checker for healthier shoulders. You can save your own bags for later.',
-    descriptionKo:
-      '가방 무게를 계산하고 추적하는 웹 앱입니다. 어깨 건강을 위한 똑똑한 가방 무게 체커예요. 나만의 가방을 저장해 놓을 수 있어요.',
-    summary: 'A bag-weight calculator for healthier shoulders, with saved bags.',
-    summaryKo: '어깨 건강을 위해 가방 무게를 계산하고 저장해 두는 웹 앱입니다.',
-    orb: 'shoulder',
-    category: 'non-game',
-    techStack: ['React', 'TypeScript', 'Next.js'],
-    demo: 'https://project-shoulder-check.vercel.app/',
-    imgSrc: '/static/projects/shoulder-check.png',
-    featured: true,
-  },
-  {
-    title: 'First Defense',
-    slug: 'first-defense',
-    kind: 'Tower Defense',
-    kindKo: '타워 디펜스',
-    description:
-      'A 2.5D roguelite tower-defense prototype built in Godot 4.6, designed around unit combos, tag synergies, real-time placement, and meta-progression.',
-    descriptionKo:
-      'Godot 4.6으로 만든 2.5D 로그라이트 타워 디펜스 프로토타입입니다. 유닛 조합, 태그 시너지, 실시간 배치, 메타 프로그레션을 중심으로 설계했습니다.',
-    summary: 'A 2.5D roguelite tower-defense prototype in Godot 4.6, built around unit combos.',
-    summaryKo:
-      '유닛 조합을 중심으로 설계한 Godot 4.6 기반 2.5D 로그라이트 타워 디펜스 프로토타입입니다.',
-    orb: 'defense',
-    category: 'game',
-    techStack: ['Godot 4.6', 'GDScript', 'GitHub Pages'],
-    workflow: ['GitHub Actions: Godot Web Export', 'GitHub Pages Auto Deploy'],
-    aiTools: ['Gemini CLI (Primary Build)', 'Claude CLI (Follow-up Improvements)'],
-    demo: 'https://martianlee.github.io/godot-first-defense/',
-    github: 'https://github.com/MartianLee/godot-first-defense',
-    imgSrc: '/static/projects/first-defense-thumbnail.webp',
-    featured: true,
   },
   {
     title: 'Gukbap Tools',
@@ -253,27 +170,6 @@ const projectsData: Project[] = [
     aiTools: ['Claude Code (Vibe-Coded Full Build, Custom add-tool Skill)'],
     demo: 'https://gukbap-tools.com/',
     imgSrc: '/static/projects/gukbap-tools.png',
-    featured: true,
-  },
-  {
-    title: 'Side Project Tracker',
-    slug: 'side-project-tracker',
-    kind: 'macOS App',
-    kindKo: 'macOS 앱',
-    description:
-      'A macOS desktop app that tracks all your side projects in one window. For each GitHub repo it surfaces release stage, staleness detection, interest tags, and mood-matching, using the authenticated gh CLI and local git as data sources. Ships with an English/Korean UI.',
-    descriptionKo:
-      '모든 사이드 프로젝트를 한 창에서 추적하는 macOS 데스크톱 앱입니다. GitHub 레포별로 릴리스 단계, 방치 감지, 관심 태그, 무드 매칭을 인증된 gh CLI와 로컬 git을 데이터 소스로 제공합니다. 영어/한국어 UI를 지원합니다.',
-    summary: "A macOS app that tracks every side project's stage and staleness in one window.",
-    summaryKo: '모든 사이드 프로젝트의 단계와 방치 여부를 한 창에서 보여 주는 macOS 앱입니다.',
-    orb: 'tracker',
-    category: 'non-game',
-    techStack: ['Tauri v2', 'React', 'TypeScript', 'Vite', 'Rust'],
-    workflow: ['npm run tauri build (.app)'],
-    aiTools: ['Claude Code (Opus, Subagent-Driven TDD)'],
-    github: 'https://github.com/MartianLee/side-project-tracker',
-    imgSrc: '/static/projects/side-project-tracker.png',
-    featured: true,
   },
   {
     title: 'SonTab',
@@ -293,7 +189,126 @@ const projectsData: Project[] = [
     demo: 'https://martianlee.github.io/sontab/',
     github: 'https://github.com/MartianLee/sontab',
     imgSrc: '/static/projects/sontab.png',
-    featured: true,
+  },
+  {
+    title: 'Side Project Tracker',
+    slug: 'side-project-tracker',
+    kind: 'macOS App',
+    kindKo: 'macOS 앱',
+    description:
+      'A macOS desktop app that tracks all your side projects in one window. For each GitHub repo it surfaces release stage, staleness detection, interest tags, and mood-matching, using the authenticated gh CLI and local git as data sources. Ships with an English/Korean UI.',
+    descriptionKo:
+      '모든 사이드 프로젝트를 한 창에서 추적하는 macOS 데스크톱 앱입니다. GitHub 레포별로 릴리스 단계, 방치 감지, 관심 태그, 무드 매칭을 인증된 gh CLI와 로컬 git을 데이터 소스로 제공합니다. 영어/한국어 UI를 지원합니다.',
+    summary: "A macOS app that tracks every side project's stage and staleness in one window.",
+    summaryKo: '모든 사이드 프로젝트의 단계와 방치 여부를 한 창에서 보여 주는 macOS 앱입니다.',
+    orb: 'tracker',
+    category: 'non-game',
+    techStack: ['Tauri v2', 'React', 'TypeScript', 'Vite', 'Rust'],
+    workflow: ['npm run tauri build (.app)'],
+    aiTools: ['Claude Code (Opus, Subagent-Driven TDD)'],
+    github: 'https://github.com/MartianLee/side-project-tracker',
+    imgSrc: '/static/projects/side-project-tracker.png',
+  },
+  {
+    title: 'Shoulder Check',
+    slug: 'shoulder-check',
+    kind: 'Web App',
+    kindKo: '웹 앱',
+    description:
+      'A web app to calculate and track bag weight — a smart bag-weight checker for healthier shoulders. You can save your own bags for later.',
+    descriptionKo:
+      '가방 무게를 계산하고 추적하는 웹 앱입니다. 어깨 건강을 위한 똑똑한 가방 무게 체커예요. 나만의 가방을 저장해 놓을 수 있어요.',
+    summary: 'A bag-weight calculator for healthier shoulders, with saved bags.',
+    summaryKo: '어깨 건강을 위해 가방 무게를 계산하고 저장해 두는 웹 앱입니다.',
+    orb: 'shoulder',
+    category: 'non-game',
+    techStack: ['React', 'TypeScript', 'Next.js'],
+    demo: 'https://project-shoulder-check.vercel.app/',
+    imgSrc: '/static/projects/shoulder-check.png',
+  },
+  {
+    title: 'More Munch',
+    slug: 'more-munch',
+    kind: 'Web Service',
+    kindKo: '웹 서비스',
+    description:
+      'A lunch-recommendation service for office workers. It auto-collects nearby restaurants (discoverable via the OpenClaw skill-optimized API) and suggests a fresh lunch every day based on your visit history and ratings.',
+    descriptionKo:
+      '직장인을 위한 점심 추천 서비스입니다. 주변 식당을 자동으로 수집(OpenClaw 스킬 최적화 API로 탐색 가능)하고, 방문 이력과 평점을 바탕으로 매일 새로운 점심을 추천합니다.',
+    summary: 'Picks a fresh office lunch every day from nearby restaurants and your visit history.',
+    summaryKo: '주변 식당과 방문 기록을 바탕으로 매일 새로운 점심을 골라 주는 서비스입니다.',
+    orb: 'munch',
+    category: 'non-game',
+    techStack: [
+      'NestJS 11',
+      'TypeScript',
+      'SQLite',
+      'Kakao/Naver API Integration',
+      'OpenClaw Skill-Optimized API',
+      'Docker Compose',
+    ],
+    workflow: ['Docker Compose Deploy', 'API-First + Swagger'],
+    aiTools: ['Claude CLI (Primary Build)', 'OpenClaw Skill Integration'],
+    github: 'https://github.com/MartianLee/project-more-munch',
+  },
+  {
+    title: 'First Defense',
+    slug: 'first-defense',
+    kind: 'Tower Defense',
+    kindKo: '타워 디펜스',
+    description:
+      'A 2.5D roguelite tower-defense prototype built in Godot 4.6, designed around unit combos, tag synergies, real-time placement, and meta-progression.',
+    descriptionKo:
+      'Godot 4.6으로 만든 2.5D 로그라이트 타워 디펜스 프로토타입입니다. 유닛 조합, 태그 시너지, 실시간 배치, 메타 프로그레션을 중심으로 설계했습니다.',
+    summary: 'A 2.5D roguelite tower-defense prototype in Godot 4.6, built around unit combos.',
+    summaryKo:
+      '유닛 조합을 중심으로 설계한 Godot 4.6 기반 2.5D 로그라이트 타워 디펜스 프로토타입입니다.',
+    orb: 'defense',
+    category: 'game',
+    techStack: ['Godot 4.6', 'GDScript', 'GitHub Pages'],
+    workflow: ['GitHub Actions: Godot Web Export', 'GitHub Pages Auto Deploy'],
+    aiTools: ['Gemini CLI (Primary Build)', 'Claude CLI (Follow-up Improvements)'],
+    demo: 'https://martianlee.github.io/godot-first-defense/',
+    github: 'https://github.com/MartianLee/godot-first-defense',
+    imgSrc: '/static/projects/first-defense-thumbnail.webp',
+  },
+  {
+    title: 'Fish Tank Simulator',
+    slug: 'fish-tank-simulator',
+    kind: 'Idle Game',
+    kindKo: '방치형 게임',
+    description:
+      'A pixel-art idle productivity tool that blends a Pomodoro timer with an aquarium sim. Complete focus sessions to earn fish eggs, collect 12+ species, and grow your own tank.',
+    descriptionKo:
+      '뽀모도로 타이머와 아쿠아리움 시뮬레이션을 결합한 픽셀아트 방치형 생산성 도구입니다. 집중 세션을 완료해 물고기 알을 얻고, 12종 이상을 모아 나만의 수조를 키웁니다.',
+    summary: 'A pixel-art Pomodoro timer where finished focus sessions grow your aquarium.',
+    summaryKo: '집중 세션을 마칠 때마다 수조가 자라는 픽셀아트 뽀모도로 타이머입니다.',
+    orb: 'fish',
+    category: 'game',
+    techStack: ['Phaser3', 'TypeScript', 'Vercel'],
+    workflow: ['Vercel Git Deploy'],
+    aiTools: ['Augment Code + GPT-5/5.1 (Conversational Iteration, Oct 2025)'],
+    demo: 'https://phaser3-fish-tank.vercel.app/',
+    imgSrc: '/static/projects/phaser3-fish-tank.jpg',
+  },
+  {
+    title: 'Earth Invaders',
+    slug: 'earth-invaders',
+    kind: 'Arcade Game',
+    kindKo: '아케이드 게임',
+    description:
+      'A Phaser3 arcade shooter. Fend off the aliens invading Earth, classic arcade style.',
+    descriptionKo:
+      'Phaser3로 만든 아케이드 슈팅 게임입니다. 지구를 침공하는 외계인을 고전 아케이드 방식으로 막아냅니다.',
+    summary: 'A Phaser 3 arcade shooter: hold off the aliens invading Earth.',
+    summaryKo: '지구를 침공하는 외계인을 막는 Phaser 3 아케이드 슈팅 게임입니다.',
+    orb: 'invaders',
+    category: 'game',
+    techStack: ['Phaser3', 'TypeScript', 'Rollup', 'Vercel'],
+    workflow: ['Vercel Git Deploy'],
+    aiTools: ['GPT (Prompt Copy-Paste Start, ~2023)', 'Augment Code (Minor Support, mid-2025)'],
+    demo: 'https://phaser3-rollup-typescript-vercel.vercel.app/',
+    imgSrc: '/static/projects/earth-invaders.png',
   },
 ]
 

@@ -1,20 +1,19 @@
 'use client'
 
-import { useRef } from 'react'
+import { Fragment, useRef } from 'react'
 import Link from '@/components/Link'
-import ProjectRow from '@/components/projects/ProjectRow'
+import ProjectHighlight from '@/components/projects/ProjectHighlight'
 import projectsData from '@/data/projectsData'
 import { useUI } from '@/components/useUI'
-import { usePointerSun } from '@/components/hooks/usePointerSun'
 import { useSettleOnView } from '@/components/hooks/useSettleOnView'
 
 export default function ProjectsSection() {
   const ui = useUI()
-  const listRef = useRef<HTMLUListElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
-  usePointerSun(listRef)
   useSettleOnView(titleRef)
-  const featured = projectsData.filter((p) => p.featured).slice(0, 4)
+  const highlights = projectsData.filter((p) => p.highlight)
+  const others = projectsData.filter((p) => !p.highlight)
+  const [before, after] = ui.projectsPage.alsoBuilt.split('{list}')
   return (
     <section className="rh-sec" id="projects" aria-labelledby="projects-h">
       <div className="rh-sec-head">
@@ -26,11 +25,21 @@ export default function ProjectsSection() {
           {ui.sections.allProjects}
         </Link>
       </div>
-      <ul className="rh-proj" ref={listRef}>
-        {featured.map((p) => (
-          <ProjectRow key={p.slug} p={p} />
+      <div className="rh-hls rh-hls--pair">
+        {highlights.map((p) => (
+          <ProjectHighlight key={p.slug} p={p} compact />
         ))}
-      </ul>
+      </div>
+      <p className="rh-also-line">
+        {before}
+        {others.map((p, i) => (
+          <Fragment key={p.slug}>
+            {i > 0 && ', '}
+            <Link href={`/projects/${p.slug}`}>{p.title}</Link>
+          </Fragment>
+        ))}
+        {after}
+      </p>
     </section>
   )
 }
