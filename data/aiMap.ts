@@ -239,7 +239,7 @@ export const aiMapNodes: AiMapNode[] = [
     weight: 2,
     what: {
       en: 'An IO-aware implementation of exact attention that reduces GPU memory traffic.',
-      ko: '근사하지 않은 어텐션을 그대로 계산하면서 GPU 메모리 이동을 줄인 구현입니다.',
+      ko: '어텐션을 근사하지 않고 그대로 계산하면서 GPU 메모리 이동을 줄인 구현입니다.',
     },
     why: {
       en: 'Training and inference got faster and longer sequences became practical; later serving and speech systems use it.',
@@ -298,7 +298,7 @@ export const aiMapNodes: AiMapNode[] = [
     weight: 3,
     what: {
       en: 'An openly downloadable text-to-image model that runs on a consumer GPU.',
-      ko: '일반 소비자용 GPU에서도 도는, 내려받을 수 있는 이미지 생성 모델입니다.',
+      ko: '내려받아 일반 소비자용 GPU에서도 돌릴 수 있는 이미지 생성 모델입니다.',
     },
     why: {
       en: 'Open weights produced a large ecosystem of fine-tunes, control tools and research built directly on it.',
@@ -329,8 +329,8 @@ export const aiMapNodes: AiMapNode[] = [
       ko: '여러 언어에 강한 오픈소스 음성 인식 모델입니다.',
     },
     why: {
-      en: 'Good transcription became free to build in, and later speech models use it to label their training audio.',
-      ko: '품질 좋은 받아쓰기 기능을 무료로 제품에 넣을 수 있습니다. 이후 나온 음성 모델은 학습용 음성을 글로 옮기는 데도 Whisper를 씁니다.',
+      en: 'Good transcription became free to build in, and some later speech models used it to label their training audio.',
+      ko: '품질 좋은 받아쓰기 기능을 무료로 제품에 넣을 수 있습니다. 이후 나온 음성 모델 중에는 학습용 음성을 글로 옮기는 데 Whisper를 쓴 것도 있습니다.',
     },
     from: [
       {
@@ -365,7 +365,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'It described the reason, act, observe loop that tool-using agents are built around.',
-      ko: '도구를 쓰는 에이전트는 대부분 생각하고, 행동하고, 결과를 보는 이 반복을 기본 구조로 삼습니다.',
+      ko: '도구를 쓰는 에이전트는 대부분 생각하고 행동하고 결과를 보는 이 반복을 기본 구조로 삼습니다.',
     },
     from: [
       {
@@ -529,7 +529,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'Strong weights outside the big labs started a wave of open fine-tuning and local-model work.',
-      ko: '연구자들이 가중치를 직접 다룰 수 있게 되자, 모델을 미세조정해 공개하거나 로컬에서 돌리는 작업이 쏟아졌습니다.',
+      ko: '연구자들이 가중치를 직접 다룰 수 있게 되자 모델을 미세조정해 공개하거나 로컬에서 돌리는 작업이 쏟아졌습니다.',
     },
     from: [
       {
@@ -611,7 +611,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'It set the quality bar competitors aimed at and made many LLM applications practical.',
-      ko: '경쟁사가 따라잡아야 할 기준이 생겼고, 많은 LLM 응용이 비로소 쓸 만해졌습니다.',
+      ko: '경쟁사가 따라잡아야 할 기준이 생겼고 많은 LLM 응용이 비로소 쓸 만해졌습니다.',
     },
     from: [
       {
@@ -646,7 +646,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'It put autonomous agents in front of a mass audience and made their reliability limits obvious.',
-      ko: '자율 에이전트를 대중에게 알렸고, 동시에 신뢰성의 한계도 분명히 드러냈습니다.',
+      ko: '자율 에이전트를 대중에게 알렸고 동시에 신뢰성의 한계도 분명히 드러냈습니다.',
     },
     from: [
       {
@@ -690,7 +690,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'It was the first mass-market test of a model using outside services, and set the pattern of describing tools to a model.',
-      ko: '모델이 외부 서비스를 쓰는 첫 대중적 실험이었고, 도구를 모델에게 설명하는 방식의 본보기를 남겼습니다.',
+      ko: '모델이 외부 서비스를 쓰는 첫 대중적 실험이었고 도구를 모델에게 설명하는 방식의 본보기를 남겼습니다.',
     },
     from: [
       {
@@ -759,7 +759,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'Whole reports or several code files could go into one prompt, so retrieval was no longer the only option.',
-      ko: '보고서 전체나 코드 파일 여러 개를 한 번에 넣을 수 있어, 검색 말고 다른 선택지도 생겼습니다.',
+      ko: '보고서 전체나 코드 파일 여러 개를 한 번에 넣을 수 있어 검색 말고 다른 선택지도 생겼습니다.',
     },
     from: [],
     sources: [
@@ -936,7 +936,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'Much higher throughput per GPU made self-hosting open models practical, and it became a standard serving engine.',
-      ko: 'GPU당 처리량을 크게 늘려 공개 모델을 직접 운영할 만하게 만든, 표준 서빙 엔진 중 하나입니다.',
+      ko: '표준 서빙 엔진 중 하나로, GPU당 처리량을 크게 늘려 공개 모델을 직접 운영할 만하게 만들었습니다.',
     },
     from: [],
     sources: [
@@ -992,7 +992,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'It gave coding agents a shared, realistic score; the best model at release solved under 2% of tasks.',
-      ko: '실제 저장소의 문제를 푸는 능력을 같은 기준으로 비교할 수 있습니다. 공개 당시에는 가장 좋은 모델도 2%를 풀지 못했습니다.',
+      ko: '실제 저장소의 문제를 푸는 능력을 같은 기준으로 비교할 수 있습니다. 공개 당시에는 가장 좋은 모델조차 2%를 풀지 못했습니다.',
     },
     from: [],
     sources: [
@@ -1016,7 +1016,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'It framed agent memory as something the model manages itself, an idea later memory systems cite.',
-      ko: '모델이 자기 기억을 직접 관리한다는 관점을 제시했고, 이후 메모리 시스템들이 이 연구를 인용합니다.',
+      ko: '모델이 자기 기억을 직접 관리한다는 관점을 제시했고 이후 메모리 시스템들이 이 연구를 인용합니다.',
     },
     from: [
       {
@@ -1124,7 +1124,7 @@ export const aiMapNodes: AiMapNode[] = [
     weight: 2,
     what: {
       en: 'A reinforcement learning algorithm that judges each answer against the average reward of its group, with no separate value model as in PPO.',
-      ko: '같은 질문에 답을 여러 개 만들고, 그 묶음의 평균 보상을 기준으로 각 답을 평가하는 강화학습 알고리즘입니다. PPO와 달리 가치 모델이 따로 필요 없습니다.',
+      ko: '같은 질문에 답을 여러 개 만들고 그 묶음의 평균 보상을 기준으로 각 답을 평가하는 강화학습 알고리즘입니다. PPO와 달리 가치 모델이 따로 필요 없습니다.',
     },
     why: {
       en: 'It became a common way to train reasoning with RL, including in DeepSeek-R1.',
@@ -1200,7 +1200,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'It set off the video-model race and framed video generation as world simulation; OpenAI discontinued the Sora app and API in 2026.',
-      ko: '영상 모델 경쟁에 불을 붙였고, 영상 생성을 세계 시뮬레이션으로 보는 관점을 제시했습니다. OpenAI는 2026년에 Sora 앱과 API를 종료했습니다.',
+      ko: '영상 모델 경쟁에 불을 붙였고 영상 생성을 세계 시뮬레이션으로 보는 관점을 제시했습니다. OpenAI는 2026년에 Sora 앱과 API를 종료했습니다.',
     },
     from: [
       {
@@ -1238,7 +1238,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'It moved the product idea from completing code to delegating a whole task, and set off a wave of agent builders.',
-      ko: '제품의 방향이 코드 완성에서 작업 위임으로 옮겨 갔고, 에이전트를 만드는 팀이 크게 늘었습니다.',
+      ko: '제품의 방향이 코드 완성에서 작업 위임으로 옮겨 갔고 에이전트를 만드는 팀이 크게 늘었습니다.',
     },
     from: [
       {
@@ -1429,7 +1429,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'Resending large contexts became far cheaper and faster, which made long agent loops affordable.',
-      ko: '큰 컨텍스트를 반복해서 보내는 비용과 시간이 크게 줄어, 긴 에이전트 작업도 감당할 만해졌습니다.',
+      ko: '큰 컨텍스트를 반복해서 보내는 비용과 시간이 크게 줄어 긴 에이전트 작업도 감당할 만해졌습니다.',
     },
     from: [
       {
@@ -1745,7 +1745,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'Retrieval changed from one lookup into a multi-step research loop, and other vendors shipped their own versions.',
-      ko: '한 번 찾고 끝나던 검색이 여러 단계의 조사로 바뀌었고, 다른 회사들도 비슷한 기능을 냈습니다.',
+      ko: '한 번 찾고 끝나던 검색이 여러 단계의 조사로 바뀌었고 다른 회사들도 비슷한 기능을 냈습니다.',
     },
     from: [
       {
@@ -1798,7 +1798,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'Its reported 2.8M GPU-hours of training challenged assumptions about what frontier-class models cost.',
-      ko: '학습에 약 280만 GPU 시간을 썼다고 밝혀, 최상위권 모델의 비용에 대한 통념을 흔들었습니다.',
+      ko: '학습에 약 280만 GPU 시간을 썼다고 밝혀 최상위권 모델의 비용에 대한 통념을 흔들었습니다.',
     },
     from: [],
     sources: [
@@ -1826,7 +1826,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'It published a recipe for reasoning models and distilled them into small Qwen and Llama models that others could run.',
-      ko: '추론 모델을 만드는 방법을 공개했고, 직접 돌릴 수 있는 작은 Qwen·Llama 모델로도 증류했습니다.',
+      ko: '추론 모델을 만드는 방법을 공개했고 직접 돌릴 수 있는 작은 Qwen·Llama 모델로도 증류했습니다.',
     },
     from: [
       {
@@ -1895,7 +1895,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'It gave the new habit a name and started the argument about where code review still matters.',
-      ko: '새로운 습관에 이름이 생겼고, 코드 리뷰가 어디까지 필요한지를 두고 논쟁이 시작되었습니다.',
+      ko: '새로운 습관에 이름이 생겼고 코드 리뷰가 어디까지 필요한지를 두고 논쟁이 시작되었습니다.',
     },
     from: [
       {
@@ -1930,7 +1930,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'Reasoning became a dial on one model instead of a separate model line.',
-      ko: '추론 전용 모델을 따로 고르지 않고, 한 모델 안에서 추론의 정도를 조절합니다.',
+      ko: '추론 전용 모델을 따로 고르지 않고 한 모델 안에서 추론의 정도를 조절합니다.',
     },
     from: [
       {
@@ -1974,7 +1974,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'The terminal became a main home for coding agents, scriptable and composable with existing developer tools.',
-      ko: '코딩 에이전트가 편집기 밖 터미널로 나오면서, 기존 개발 도구와 엮거나 스크립트로 돌리기 쉬워졌습니다.',
+      ko: '코딩 에이전트가 편집기 밖 터미널로 나오면서 기존 개발 도구와 엮거나 스크립트로 돌리기 쉬워졌습니다.',
     },
     from: [
       {
@@ -2102,7 +2102,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'Readable text in images and conversational editing turned image generation into an everyday chat feature.',
-      ko: '이미지 속 글자가 읽을 만해지고 대화로 고칠 수도 있게 되면서, 채팅에서 이미지를 만드는 일이 흔해졌습니다.',
+      ko: '이미지 속 글자가 읽을 만해지고 대화로 고칠 수도 있게 되면서 채팅에서 이미지를 만드는 일이 흔해졌습니다.',
     },
     from: [
       {
@@ -2172,7 +2172,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'A second major lab adopted the terminal agent form, with source that others could read and fork.',
-      ko: 'OpenAI도 터미널 에이전트를 내놓았고, 소스가 공개되어 누구나 읽고 고쳐 쓸 수 있습니다.',
+      ko: 'OpenAI도 터미널 에이전트를 내놓았고 소스가 공개되어 누구나 읽고 고쳐 쓸 수 있습니다.',
     },
     from: [
       {
@@ -2202,7 +2202,7 @@ export const aiMapNodes: AiMapNode[] = [
     weight: 2,
     what: {
       en: 'Codex in the cloud runs many coding tasks in parallel, each in its own sandbox with the repository.',
-      ko: '작업마다 저장소를 담은 샌드박스를 따로 두고, 여러 코딩 작업을 병렬로 돌리는 클라우드 버전 Codex입니다.',
+      ko: '작업마다 저장소를 담은 샌드박스를 따로 두고 여러 코딩 작업을 병렬로 돌리는 클라우드 버전 Codex입니다.',
     },
     why: {
       en: 'Background delegation that ends in a proposed pull request became a standard way to work.',
@@ -2545,7 +2545,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'Keeping the same character across edits and merging several photos became ordinary requests.',
-      ko: '여러 번 고쳐도 같은 인물을 유지하고, 사진 여러 장도 하나로 합칩니다.',
+      ko: '여러 번 고쳐도 같은 인물을 유지하고 사진 여러 장도 하나로 합칩니다.',
     },
     from: [
       {
@@ -2716,7 +2716,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'It popularized the always-on agent with its own tools and memory, and vendors soon shipped similar products.',
-      ko: '도구와 기억을 가진 상시 가동 에이전트를 널리 알렸고, 곧 여러 회사가 비슷한 제품을 냈습니다.',
+      ko: '도구와 기억을 가진 상시 가동 에이전트를 널리 알렸고 곧 여러 회사가 비슷한 제품을 냈습니다.',
     },
     from: [
       {
@@ -3225,7 +3225,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'It cut the inference cost of very long contexts sharply compared with DeepSeek-V3.2, in open weights.',
-      ko: '아주 긴 컨텍스트의 추론 비용을 DeepSeek-V3.2보다 크게 낮췄고, 가중치도 공개했습니다.',
+      ko: '아주 긴 컨텍스트의 추론 비용을 DeepSeek-V3.2보다 크게 낮췄고 가중치도 공개했습니다.',
     },
     from: [
       {
@@ -3381,7 +3381,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: "They replaced ChatGPT's Advanced Voice Mode, moving voice chat away from turn-taking.",
-      ko: 'ChatGPT의 고급 음성 모드를 대체했고, 음성 대화가 차례를 기다리는 방식에서 벗어났습니다.',
+      ko: 'ChatGPT의 고급 음성 모드를 대체했고 음성 대화가 차례를 기다리는 방식에서 벗어났습니다.',
     },
     from: [
       {
@@ -3415,7 +3415,7 @@ export const aiMapNodes: AiMapNode[] = [
     },
     why: {
       en: 'Any server instance can handle any request, so remote servers scale like ordinary web services.',
-      ko: '어느 서버가 요청을 받아도 처리할 수 있어, 원격 서버를 일반 웹 서비스처럼 확장할 수 있습니다.',
+      ko: '어느 서버가 요청을 받아도 처리할 수 있어 원격 서버를 일반 웹 서비스처럼 확장할 수 있습니다.',
     },
     from: [
       {
@@ -3624,7 +3624,7 @@ export const aiMapStories: AiMapStory[] = [
       {
         id: 'claude-code',
         say: {
-          ko: '터미널에서 읽고, 고치고, 테스트하는 에이전트가 나옵니다.',
+          ko: '터미널에서 읽고 고치고 테스트하는 에이전트가 나옵니다.',
           en: 'An agent that reads, edits and tests from the terminal arrives.',
         },
       },
@@ -3671,7 +3671,7 @@ export const aiMapStories: AiMapStory[] = [
       {
         id: 'deepseek-r1',
         say: {
-          ko: '추론 모델을 만드는 방법이 공개되고, 작은 모델로도 증류됩니다.',
+          ko: '추론 모델을 만드는 방법이 공개되고 작은 모델로도 증류됩니다.',
           en: 'The recipe went public and was distilled into small models.',
         },
       },
@@ -3697,7 +3697,7 @@ export const aiMapStories: AiMapStory[] = [
       en: 'From search to context design',
     },
     sub: {
-      ko: '모델에게 무엇을 보여 줄지에 대한 6단계',
+      ko: '모델에게 무엇을 보여 줄지, 6단계로',
       en: 'Six answers to what the model should see',
     },
     steps: [

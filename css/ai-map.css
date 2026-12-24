@@ -65,27 +65,105 @@
 }
 .aim-key {
   display: flex;
-  flex: 1;
+  flex: 1 1 360px;
   flex-wrap: wrap;
-  gap: 4px 16px;
+  gap: 0 14px;
   margin: 0;
   padding: 0;
   list-style: none;
   font: 500 13px/1 var(--rh-mono);
 }
-.aim-key li {
+.aim-key button {
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 7px 0;
+  min-height: 40px;
+  cursor: pointer;
 }
-.aim-key li::before {
+.aim-key button::before {
   content: '';
   flex: none;
   width: 10px;
   height: 10px;
+  border: 2px solid var(--c);
   border-radius: 50%;
   background: var(--c);
+}
+.aim-key button[aria-pressed='false'] {
+  color: var(--aim-muted);
+  text-decoration: line-through;
+}
+.aim-key button[aria-pressed='false']::before {
+  background: transparent;
+}
+/* inside the phone's scrolling row an outer outline would be cut off */
+.aim-chart .aim-key button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* ---------- search ---------- */
+.aim-search {
+  position: relative;
+  flex: 0 1 220px;
+  /* stays on the right when it wraps: its popup is wider and grows to the left */
+  margin-left: auto;
+}
+.aim-search input {
+  width: 100%;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--aim-line);
+  border-radius: 99px;
+  background: var(--aim-port2);
+  color: var(--aim-ink);
+  font: 400 16px/1.2 var(--rh-mono);
+}
+.aim-pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 5;
+  width: max(100%, min(320px, 100vw - 2 * var(--rh-gutter)));
+  border: 1px solid var(--aim-ring);
+  border-radius: 14px;
+  background: var(--aim-port2);
+  overflow: hidden;
+}
+.aim-pop ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aim-pop li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 6px 14px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.aim-pop li::before {
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.aim-pop li[aria-selected='true'] {
+  background: var(--aim-line);
+}
+.aim-pop li small {
+  margin-left: auto;
+  font: 400 13px/1 var(--rh-mono);
+  color: var(--aim-muted);
+}
+.aim-pop p {
+  margin: 0;
+  padding: 10px 14px;
+  font-size: 15px;
+  color: var(--aim-muted);
 }
 
 /* ---------- stage: the map and its panel ---------- */
@@ -93,10 +171,15 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 380px;
 }
+.aim-port,
+.aim-time {
+  grid-column: 1;
+}
 .aim-port {
   position: relative;
   min-width: 0;
-  height: min(82vh, 860px);
+  /* leaves room for the controls above and the timebar below */
+  height: min(82vh, 860px, 100vh - 170px);
   min-height: 560px;
   overflow: hidden;
   background: radial-gradient(circle at 50% 50%, #1d1715, var(--rh-port) 62%);
@@ -322,11 +405,53 @@
   }
 }
 
+/* ---------- timebar ---------- */
+.aim-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  min-width: 0;
+  padding: 10px var(--rh-gutter);
+  border-top: 1px solid var(--aim-line);
+}
+.aim-time button {
+  min-width: 92px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 99px;
+  background: var(--rh-accent-fill);
+  color: #fff;
+  font: 500 13px/1 var(--rh-mono);
+  cursor: pointer;
+}
+.aim-time b {
+  min-width: 7ch;
+  font: 500 15px/1 var(--rh-mono);
+  font-variant-numeric: tabular-nums;
+}
+.aim-time input {
+  flex: 1 1 160px;
+  min-width: 0;
+  height: 44px;
+  accent-color: var(--rh-accent);
+}
+.aim-time span {
+  min-width: 9ch;
+  text-align: right;
+  font: 400 13px/1 var(--rh-mono);
+  color: var(--aim-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------- panel ---------- */
 .aim-panel {
+  grid-column: 2;
+  grid-row: 1 / span 2;
   min-width: 0;
-  height: min(82vh, 860px);
-  min-height: 560px;
+  /* as tall as the map and the timebar together: its content must not stretch the rows */
+  height: 0;
+  min-height: 100%;
   padding: 24px 24px 28px;
   overflow-y: auto;
   border-left: 1px solid var(--aim-line);
@@ -416,6 +541,72 @@
   border-radius: 99px;
   font: 500 13px/1 var(--rh-mono);
   cursor: pointer;
+}
+.aim-story {
+  display: block;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--aim-ring);
+  border-radius: 14px;
+  text-align: left;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.aim-story:hover {
+  border-color: var(--aim-ink);
+}
+.aim-story b {
+  display: block;
+  font-weight: 500;
+}
+.aim-story small {
+  display: block;
+  font-size: 14px;
+  color: var(--aim-muted);
+}
+.aim-path {
+  margin-bottom: 22px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--aim-line);
+}
+.aim-pathhead,
+.aim-steps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.aim-pathhead b {
+  flex: 1;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.aim-steps span {
+  margin-right: auto;
+  font: 500 13px/1 var(--rh-mono);
+  font-variant-numeric: tabular-nums;
+}
+.aim-path button {
+  flex: none;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--aim-line);
+  border-radius: 99px;
+  font: 500 13px/1 var(--rh-mono);
+  cursor: pointer;
+}
+.aim-path button[data-next] {
+  border-color: var(--aim-ink);
+  background: var(--aim-ink);
+  color: var(--rh-port);
+}
+.aim-path button[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+.aim-back {
+  margin-bottom: 8px;
 }
 .aim-narrow {
   display: none;
@@ -531,6 +722,8 @@
     min-height: 420px;
   }
   .aim-panel {
+    grid-column: 1;
+    grid-row: auto;
     height: auto;
     min-height: 0;
     border-top: 1px solid var(--aim-line);
@@ -571,6 +764,17 @@
   .aim-key li {
     flex: none;
     white-space: nowrap;
+  }
+  .aim-search {
+    flex: 1 0 100%;
+  }
+  /* the slider takes a row of its own, under the button and the two numbers */
+  .aim-time input {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .aim-time span {
+    margin-left: auto;
   }
   .aim-yr {
     grid-template-columns: minmax(0, 1fr);

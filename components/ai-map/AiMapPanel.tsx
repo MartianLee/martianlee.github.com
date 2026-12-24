@@ -5,10 +5,15 @@ import { useLanguage } from '@/components/LanguageProvider'
 import PostLink from '@/components/PostLink'
 import { useUI } from '@/components/useUI'
 import type { Graph } from '@/lib/ai-map/graph'
-import type { AiMapEdge, AiMapLane, AiMapNode, MapView, PostRef } from '@/lib/ai-map/types'
-
-/** good first stops, offered while nothing is selected */
-const STARTS = ['chatgpt', 'mcp', 'claude-code', 'o1'] as const
+import type { MapState } from '@/lib/ai-map/state'
+import type {
+  AiMapEdge,
+  AiMapLane,
+  AiMapNode,
+  AiMapStory,
+  MapView,
+  PostRef,
+} from '@/lib/ai-map/types'
 
 /** keyboard: the link was activated without a pointer, so focus should follow to the panel */
 type Open = (id: string, keyboard: boolean) => void
@@ -46,15 +51,38 @@ export function EntryLink({
 interface Props {
   lanes: AiMapLane[]
   graph: Graph
+  stories: AiMapStory[]
   posts: Record<string, PostRef>
   view: MapView | null
   selected: string | null
+  path: MapState['path']
+  /** reading another entry in the middle of the path */
+  away: boolean
   onOpen: Open
   onClear(): void
+  onStart(story: number): void
+  onStep(to: number): void
+  onReturn(): void
+  onExit(): void
 }
 
 const AiMapPanel = forwardRef<HTMLElement, Props>(function AiMapPanel(
-  { lanes, graph, posts, view, selected, onOpen, onClear },
+  {
+    lanes,
+    graph,
+    stories,
+    posts,
+    view,
+    selected,
+    path,
+    away,
+    onOpen,
+    onClear,
+    onStart,
+    onStep,
+    onReturn,
+    onExit,
+  },
   ref
 ) {
   const { lang } = useLanguage()
@@ -88,6 +116,48 @@ const AiMapPanel = forwardRef<HTMLElement, Props>(function AiMapPanel(
       </>
     )
 
+  // outside the keyed entry, so that its buttons stay mounted from step to step
+  const pathBar = () => {
+    if (!path) return null
+    const { title, steps } = stories[path.story]
+    const last = path.step === steps.length - 1
+    return (
+      <div className="aim-path">
+        <div className="aim-pathhead">
+          <b>{title[lang]}</b>
+          <button type="button" onClick={onExit}>
+            {aiMap.path.exit}
+          </button>
+        </div>
+        {away ? (
+          <button key="back" type="button" className="aim-back" onClick={onReturn}>
+            {aiMap.path.back}
+          </button>
+        ) : (
+          <>
+            <div key="steps" className="aim-steps">
+              <span>
+                {path.step + 1} / {steps.length}
+              </span>
+              {/* aria-disabled, not disabled: stepping back to the start must not drop the focus */}
+              <button
+                type="button"
+                aria-disabled={path.step === 0}
+                onClick={() => path.step > 0 && onStep(path.step - 1)}
+              >
+                {aiMap.path.prev}
+              </button>
+              <button type="button" data-next onClick={() => onStep(path.step + 1)}>
+                {last ? aiMap.path.finish : aiMap.path.next}
+              </button>
+            </div>
+            <p>{steps[path.step].say[lang]}</p>
+          </>
+        )}
+      </div>
+    )
+  }
+
   const body = () => {
     if (!node) {
       return (
@@ -106,7 +176,16 @@ const AiMapPanel = forwardRef<HTMLElement, Props>(function AiMapPanel(
             )}{' '}
             {aiMap.startOpen}
           </p>
-          <ul>{STARTS.map((id) => row(id, aiMap.starts[id]))}</ul>
+          <ul>
+            {stories.map((story, i) => (
+              <li key={story.title.en}>
+                <button type="button" className="aim-story" onClick={() => onStart(i)}>
+                  <b>{story.title[lang]}</b>
+                  <small>{story.sub[lang]}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
           <h3>{aiMap.readTitle}</h3>
           <p>{aiMap.read}</p>
         </>
@@ -117,9 +196,11 @@ const AiMapPanel = forwardRef<HTMLElement, Props>(function AiMapPanel(
     const lineage = (e: AiMapEdge) => e.relation === 'lineage'
     return (
       <>
-        <button type="button" className="aim-clear" onClick={onClear}>
-          {aiMap.clear}
-        </button>
+        {!path && (
+          <button type="button" className="aim-clear" onClick={onClear}>
+            {aiMap.clear}
+          </button>
+        )}
         <h2 tabIndex={-1}>{node.name}</h2>
         <p className="aim-meta" style={colour(node)}>
           <i aria-hidden="true" />
@@ -157,6 +238,7 @@ const AiMapPanel = forwardRef<HTMLElement, Props>(function AiMapPanel(
 
   return (
     <aside className="aim-panel" ref={ref} aria-label={aiMap.panelLabel}>
+      {pathBar()}
       <div key={node?.id ?? ''}>{body()}</div>
     </aside>
   )

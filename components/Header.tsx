@@ -14,6 +14,7 @@ import type { UIStrings } from '@/lib/ui-strings'
 const navLabel = (ui: UIStrings, href: string, fallback: string): string => {
   if (href === '/projects') return ui.nav.projects
   if (href === '/posts') return ui.nav.writing
+  if (href === '/ai-map') return ui.nav.aiMap
   if (href === '/kb') return ui.nav.notes
   if (href === '/about') return ui.nav.about
   return fallback
@@ -38,6 +39,7 @@ const Header = () => {
             <Link
               key={link.title}
               href={link.href}
+              prefetch={link.prefetch}
               aria-current={isCurrent(pathname, link.href) ? 'page' : undefined}
             >
               {navLabel(ui, link.href, link.title)}

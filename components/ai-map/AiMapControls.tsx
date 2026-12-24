@@ -2,16 +2,22 @@
 
 import { useLanguage } from '@/components/LanguageProvider'
 import { useUI } from '@/components/useUI'
-import type { AiMapLane, MapView } from '@/lib/ai-map/types'
+import type { AiMapLane, LaneId, MapView } from '@/lib/ai-map/types'
 
 export default function AiMapControls({
   lanes,
   view,
   onView,
+  hidden,
+  onLane,
+  children,
 }: {
   lanes: AiMapLane[]
   view: MapView | null
   onView(view: MapView): void
+  hidden: ReadonlySet<LaneId>
+  onLane(id: LaneId): void
+  children?: React.ReactNode
 }) {
   const { lang } = useLanguage()
   const { aiMap } = useUI()
@@ -27,10 +33,13 @@ export default function AiMapControls({
       <ul className="aim-key" aria-label={aiMap.keyLabel}>
         {lanes.map((l) => (
           <li key={l.id} style={{ '--c': l.color } as React.CSSProperties}>
-            {l.name[lang]}
+            <button type="button" aria-pressed={!hidden.has(l.id)} onClick={() => onLane(l.id)}>
+              {l.name[lang]}
+            </button>
           </li>
         ))}
       </ul>
+      {children}
     </div>
   )
 }

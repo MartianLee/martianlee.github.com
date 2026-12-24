@@ -12,7 +12,7 @@ export function fill(template: string, vars: Record<string, string | number>): s
 }
 
 export interface UIStrings {
-  nav: { projects: string; writing: string; notes: string; about: string }
+  nav: { projects: string; writing: string; aiMap: string; notes: string; about: string }
   cv: string
   footer: { location: string }
   masthead: {
@@ -135,8 +135,6 @@ export interface UIStrings {
     startIntro: string
     way: { orbit: string; line: string }
     startOpen: string
-    /** why each of the suggested entries is a good first stop, by entry id */
-    starts: Record<'chatgpt' | 'mcp' | 'claude-code' | 'o1', string>
     readTitle: string
     read: string
     clear: string
@@ -153,12 +151,21 @@ export interface UIStrings {
     roots: string
     more: string
     editorial: string
+    path: { exit: string; back: string; prev: string; next: string; finish: string }
+    search: { label: string; placeholder: string; none: string }
+    time: { play: string; pause: string; label: string; shown: string }
   }
 }
 
 export const ui: Record<Lang, UIStrings> = {
   en: {
-    nav: { projects: 'Projects', writing: 'Posts', notes: 'Notes', about: 'About' },
+    nav: {
+      projects: 'Projects',
+      writing: 'Posts',
+      aiMap: 'AI Map',
+      notes: 'Notes',
+      about: 'About',
+    },
     cv: 'CV ↗',
     footer: { location: 'Seoul · UTC+9' },
     masthead: {
@@ -298,15 +305,9 @@ export const ui: Record<Lang, UIStrings> = {
         orbit: 'Time runs outward: inner rings are older, outer rings are recent.',
         line: 'Time runs from left to right.',
       },
-      startOpen: 'Open one of these first, or pick any dot.',
-      starts: {
-        chatgpt: 'The chat window that started the race',
-        mcp: 'A shared way to connect tools and data',
-        'claude-code': 'A coding agent that works in the terminal',
-        o1: 'A model that reasons before it answers',
-      },
+      startOpen: 'Follow one of these paths, or pick any dot.',
       readTitle: 'How to read it',
-      read: 'Color is the field. Dot size is an editorial rating of importance. Solid lines are lineage that a source states, dashed lines are inferred. Pick a dot and grey lines show what to compare it with. A white ring means this blog has a related post.',
+      read: 'Color is the field. Dot size is an editorial rating of importance. Solid lines are lineage that a source states, dashed lines are inferred. Pick a dot and grey lines show what to compare it with. A white ring means this blog has a related post. Numbers on a path are reading order, not lineage.',
       clear: '← Clear',
       why: 'What changed',
       posts: 'Related posts on this blog',
@@ -322,10 +323,23 @@ export const ui: Record<Lang, UIStrings> = {
       more: 'More',
       editorial:
         'Which entries appear, and the size of their dots, is an editorial call. Dashed links are inferred.',
+      path: {
+        exit: 'Exit',
+        back: '← Back to the path',
+        prev: 'Previous',
+        next: 'Next',
+        finish: 'Finish',
+      },
+      search: {
+        label: 'Search the map',
+        placeholder: 'Search',
+        none: 'Nothing matches “{q}”.',
+      },
+      time: { play: 'Play', pause: 'Pause', label: 'Point in time', shown: '{n} shown' },
     },
   },
   ko: {
-    nav: { projects: '프로젝트', writing: '글', notes: '노트', about: '소개' },
+    nav: { projects: '프로젝트', writing: '글', aiMap: 'AI Map', notes: '노트', about: '소개' },
     cv: '이력서 ↗',
     footer: { location: '서울 · UTC+9' },
     masthead: {
@@ -464,15 +478,9 @@ export const ui: Record<Lang, UIStrings> = {
         orbit: '시간은 바깥으로 흐릅니다. 안쪽 궤도가 과거, 바깥쪽이 최근입니다.',
         line: '시간은 왼쪽에서 오른쪽으로 흐릅니다.',
       },
-      startOpen: '아래 항목부터 열어 보거나 아무 점이나 눌러 보세요.',
-      starts: {
-        chatgpt: '경쟁의 출발점이 된 대화창',
-        mcp: '도구와 데이터를 연결하는 공통 규약',
-        'claude-code': '터미널에서 일하는 코딩 에이전트',
-        o1: '답하기 전에 추론하는 모델',
-      },
+      startOpen: '아래 길을 따라가거나 아무 점이나 눌러 보세요.',
       readTitle: '읽는 법',
-      read: '색은 분야입니다. 점의 크기는 이 지도가 매긴 중요도입니다. 실선은 출처가 직접 밝힌 계보이고, 점선은 추정한 계보입니다. 점을 고르면 비교하거나 대안으로 볼 기술이 회색 선으로 이어집니다. 흰 테두리는 이 블로그에 관련 글이 있다는 표시입니다.',
+      read: '색은 분야입니다. 점의 크기는 이 지도가 매긴 중요도입니다. 실선은 출처가 직접 밝힌 계보이고, 점선은 추정한 계보입니다. 점을 고르면 비교하거나 대안으로 볼 기술이 회색 선으로 이어집니다. 흰 테두리는 이 블로그에 관련 글이 있다는 표시입니다. 길의 번호는 읽는 순서이며 계보가 아닙니다.',
       clear: '← 선택 해제',
       why: '무엇이 달라졌나',
       posts: '이 블로그의 관련 글',
@@ -487,6 +495,15 @@ export const ui: Record<Lang, UIStrings> = {
       roots: '2023년 이전',
       more: '자세히',
       editorial: '항목 선정과 점의 크기는 편집 판단입니다. 점선으로 그린 관계는 추정입니다.',
+      path: {
+        exit: '나가기',
+        back: '← 길로 돌아가기',
+        prev: '이전',
+        next: '다음',
+        finish: '마치기',
+      },
+      search: { label: '지도 검색', placeholder: '검색', none: '“{q}”에 맞는 항목이 없습니다.' },
+      time: { play: '재생', pause: '일시정지', label: '시점', shown: '{n}개' },
     },
   },
 }

@@ -428,7 +428,7 @@ export function createMap(
     finish = null
     f()
   }
-  function tween(ms: number, f: (e: number) => void) {
+  function tween(ms: number, f: (e: number) => void, linear = false) {
     settle()
     if (calm.matches || document.hidden) {
       f(1)
@@ -438,7 +438,7 @@ export function createMap(
     const t0 = performance.now()
     const go = (t: number) => {
       const u = clamp((t - t0) / ms, 0, 1)
-      const e = u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2
+      const e = linear ? u : u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2
       if (u < 1) {
         f(e)
         frame = requestAnimationFrame(go)
@@ -478,13 +478,13 @@ export function createMap(
     paint()
   }
 
-  /** bring a dot into view only when it is outside the comfortable area */
+  /** bring a dot into view only when it is cut off: moving the map for a visible one would push others out on a phone */
   function centre(n: Item) {
     settle()
     const x = sx(n.p)
     const y = sy(n.p)
     const flat = phone.matches && view === 'line'
-    if (x > 60 && x < vw - 60 && (flat || (y > 50 && y < vh - 50))) return
+    if (x > 16 && x < vw - 16 && (flat || (y > 16 && y < vh - 16))) return
     const from: Point = [tx, ty]
     const to = bound(tx + vw / 2 - x, flat ? ty : ty + vh / 2 - y)
     tween(450, (e) => {
@@ -492,6 +492,34 @@ export function createMap(
       ty = from[1] + (to[1] - from[1]) * e
       paint(e === 1)
     })
+  }
+
+  /** the pan of the previous tick while it is still the running tween */
+  let pan: (() => void) | null = null
+
+  /** the phone timeline is wider than the screen: keep the point in time at about 70% of it */
+  function follow(playing = false) {
+    // a finger on the map wins over the playback
+    if (pointers.size) return
+    const recent = vw - 24 - layout.width * k // where fit() puts the recent end
+    const [to] = bound(Math.max(vw * 0.7 - lineX(until) * k, recent), ty)
+    const from = tx
+    if (to === from) return
+    if (!playing) {
+      settle()
+      tx = to
+      paint(false)
+      return
+    }
+    tween(
+      260,
+      (e) => {
+        tx = from + (to - from) * e
+        paint(e === 1)
+      },
+      true
+    )
+    pan = finish
   }
 
   /* ---------- pointer and keyboard ---------- */
@@ -715,10 +743,12 @@ export function createMap(
     },
     setUntil(t, playing) {
       if (t === until) return
-      settle()
+      if (finish && finish === pan) settle()
       until = t
       visible(playing)
-      labels()
+      if (phone.matches && view === 'line') follow(playing)
+      // any other tween places the names itself when it ends, and playback must not cut it short
+      if (!finish) labels()
     },
     setRoute(next) {
       if (next === route) return

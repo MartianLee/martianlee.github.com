@@ -11,6 +11,7 @@ import type { UIStrings } from '@/lib/ui-strings'
 const navLabel = (ui: UIStrings, href: string, fallback: string): string => {
   if (href === '/projects') return ui.nav.projects
   if (href === '/posts') return ui.nav.writing
+  if (href === '/ai-map') return ui.nav.aiMap
   if (href === '/kb') return ui.nav.notes
   if (href === '/about') return ui.nav.about
   return fallback
@@ -76,6 +77,7 @@ const MobileNav = () => {
             <div key={link.title} className="px-12 py-4">
               <Link
                 href={link.href}
+                prefetch={link.prefetch}
                 className="text-ink hover:text-accent font-mono text-lg"
                 onClick={onToggleNav}
               >

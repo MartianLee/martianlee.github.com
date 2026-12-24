@@ -27,6 +27,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     'posts',
     'projects',
     ...projectsData.map((p) => `projects/${p.slug}`),
+    'ai-map',
     'about',
     'climate',
     'tags',
