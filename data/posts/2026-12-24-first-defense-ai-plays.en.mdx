@@ -35,17 +35,19 @@ The new models are not 3D files but GDScript. Round blobs, horns, leaves and eye
 
 I compared the versions with 100 enemies and 16 units on screen, using the same renderer as the web version (Compatibility) on a desktop.
 
-| Measure                      | Before the new graphics | After optimizing   |
+| Measure                      | Before the new graphics | Current version    |
 | ---------------------------- | ----------------------- | ------------------ |
-| Rendering one frame (median) | 8.3–11.2 ms             | 1.5–1.6 ms         |
-| Draw calls                   | about 2,170             | about 620          |
-| Triangles                    | about 3.45 million      | about 1.03 million |
-| Nodes                        | about 2,160             | about 1,100        |
-| Game data (`index.pck`)      | 68 MB                   | 28 MB              |
+| Rendering one frame (median) | 8.3–11.2 ms             | 1.6–1.9 ms         |
+| Draw calls                   | about 2,170             | about 720          |
+| Triangles                    | about 3.45 million      | about 1.57 million |
+| Nodes                        | about 2,160             | about 1,150        |
+| Game data (`index.pck`)      | 68 MB                   | 29 MB              |
 
-Each version's rendering time was measured twice. Other programs were running at the same time, so the times are approximate; the other numbers barely moved.
+The rendering time was measured twice for the old version and three times for the current one. Other programs were running at the same time, so the times are approximate; the other numbers barely moved.
 
 The biggest waste was the health bar. Every enemy had its own small screen (a SubViewport) with a progress bar drawn inside it. Now it is a single rectangle with a shader. Characters share their materials instead of copying them, and small parts use fewer triangles. The download shrank because unused 3D models and a duplicate Korean font are no longer part of the build.
+
+The current version also includes the backgrounds I redrew later. The forest raised the triangle count from about 1.03 to 1.57 million, but identical trees are drawn in batches and the parts of the forest outside the screen are skipped, so the rendering time has hardly changed.
 
 ## 4. Installing it on a phone
 
