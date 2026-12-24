@@ -257,17 +257,16 @@ const projectsData: Project[] = [
     kind: 'Tower Defense',
     kindKo: '타워 디펜스',
     description:
-      'A 2.5D roguelite tower-defense prototype built in Godot 4.6, designed around unit combos, tag synergies, real-time placement, and meta-progression.',
+      'A 2.5D roguelite tower defense built in Godot 4.8. Fifteen animal units merge three of a kind, combine six synergies and hold off waves of mushrooms across four maps. It runs in the browser, installs on a phone as an offline app, and comes with an MCP server that lets an AI assistant play the real game.',
     descriptionKo:
-      'Godot 4.6으로 만든 2.5D 로그라이트 타워 디펜스 프로토타입입니다. 유닛 조합, 태그 시너지, 실시간 배치, 메타 프로그레션을 중심으로 설계했습니다.',
-    summary: 'A 2.5D roguelite tower-defense prototype in Godot 4.6, built around unit combos.',
-    summaryKo:
-      '유닛 조합을 중심으로 설계한 Godot 4.6 기반 2.5D 로그라이트 타워 디펜스 프로토타입입니다.',
+      'Godot 4.8로 만든 2.5D 로그라이트 타워 디펜스입니다. 동물 유닛 15종을 셋씩 합체하고 시너지 6종을 엮어, 맵 네 곳에서 몰려오는 버섯 군단을 막습니다. 브라우저에서 바로 실행되고, 휴대폰에 설치하면 오프라인에서도 됩니다. AI가 실제 게임을 플레이할 수 있는 MCP 서버도 들어 있습니다.',
+    summary: 'A 2.5D roguelite tower defense in Godot 4.8 that you, or an AI over MCP, can play.',
+    summaryKo: '사람도, MCP로 연결한 AI도 플레이할 수 있는 Godot 4.8 기반 2.5D 타워 디펜스입니다.',
     orb: 'defense',
     category: 'game',
-    techStack: ['Godot 4.6', 'GDScript', 'GitHub Pages'],
+    techStack: ['Godot 4.8', 'GDScript', 'Node.js (MCP Server)', 'PWA', 'GitHub Pages'],
     workflow: ['GitHub Actions: Godot Web Export', 'GitHub Pages Auto Deploy'],
-    aiTools: ['Gemini CLI (Primary Build)', 'Claude CLI (Follow-up Improvements)'],
+    aiTools: ['Gemini CLI (First Build)', 'Claude Code (Graphics, Performance, MCP)'],
     demo: 'https://martianlee.github.io/godot-first-defense/',
     github: 'https://github.com/MartianLee/godot-first-defense',
     imgSrc: '/static/projects/first-defense-thumbnail.webp',

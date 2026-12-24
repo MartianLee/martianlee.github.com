@@ -162,13 +162,14 @@
     {
       "id": "software-engineering",
       "label": "Software Engineering",
-      "count": 5,
+      "count": 6,
       "slugs": [
         "2026-06-05-markdown-source-of-truth",
         "2026-10-23-godot-world-streaming-stutter",
         "2026-12-06-forma-architecture",
         "2026-12-06-forma-planetary-gearbox",
-        "2026-12-06-truss-architecture"
+        "2026-12-06-truss-architecture",
+        "2026-12-24-first-defense-ai-plays"
       ]
     },
     {
@@ -1560,7 +1561,8 @@
     "2026-12-23-openrouter-analysis": [
       "2026-12-16-chatwoot-architecture",
       "2026-03-15-ollama-architecture"
-    ]
+    ],
+    "2026-12-24-first-defense-ai-plays": []
   },
   "postIndex": [
     {
@@ -3534,6 +3536,24 @@
       "topic": "ai-infrastructure",
       "stage": "budding",
       "summary": "When you call a model on OpenRouter, whose servers answer? I counted the providers behind 321 models through the public API and compared the 71 endpoints that serve one of them. With charts, this note covers how the router picks a provider, how far you can trust that choice, and which settings fit which job."
+    },
+    {
+      "slug": "2026-12-24-first-defense-ai-plays",
+      "title": "A tower defense that an AI can play too: giving First Defense a second life",
+      "shortTitle": "First Defense and MCP",
+      "date": "2026-12-24T04:00:00.000Z",
+      "tags": [
+        "godot",
+        "gdscript",
+        "game-dev",
+        "performance",
+        "pwa",
+        "mcp",
+        "claude-code"
+      ],
+      "topic": "software-engineering",
+      "stage": "budding",
+      "summary": "I rebuilt all 21 characters of my old tower defense First Defense and cut the time to draw a crowded screen to about a fifth. It now installs on a phone and works offline, and an MCP server lets an AI play the real game. In a first test the AI held out until wave 14 and turned up two display bugs along the way."
     }
   ],
   "graph": {
@@ -3561,12 +3581,12 @@
       {
         "id": "tag:mcp",
         "label": "mcp",
-        "count": 15
+        "count": 16
       },
       {
         "id": "tag:claude-code",
         "label": "claude-code",
-        "count": 12
+        "count": 13
       },
       {
         "id": "tag:transformer",
@@ -3599,6 +3619,11 @@
         "count": 7
       },
       {
+        "id": "tag:performance",
+        "label": "performance",
+        "count": 6
+      },
+      {
         "id": "tag:rails",
         "label": "rails",
         "count": 6
@@ -3624,13 +3649,13 @@
         "count": 5
       },
       {
-        "id": "tag:jekyll",
-        "label": "jekyll",
+        "id": "tag:game-dev",
+        "label": "game-dev",
         "count": 5
       },
       {
-        "id": "tag:performance",
-        "label": "performance",
+        "id": "tag:jekyll",
+        "label": "jekyll",
         "count": 5
       },
       {
@@ -3646,11 +3671,6 @@
       {
         "id": "tag:benchmark",
         "label": "benchmark",
-        "count": 4
-      },
-      {
-        "id": "tag:game-dev",
-        "label": "game-dev",
         "count": 4
       },
       {
@@ -4945,8 +4965,24 @@
       {
         "source": "2026-12-23-openrouter-analysis",
         "target": "tag:architecture"
+      },
+      {
+        "source": "2026-12-24-first-defense-ai-plays",
+        "target": "tag:game-dev"
+      },
+      {
+        "source": "2026-12-24-first-defense-ai-plays",
+        "target": "tag:performance"
+      },
+      {
+        "source": "2026-12-24-first-defense-ai-plays",
+        "target": "tag:mcp"
+      },
+      {
+        "source": "2026-12-24-first-defense-ai-plays",
+        "target": "tag:claude-code"
       }
     ]
   },
-  "generatedAt": "2026-12-23T20:15:37.219Z"
+  "generatedAt": "2026-12-24T04:05:17.196Z"
 }

@@ -1,0 +1,89 @@
+---
+title: 'A tower defense that an AI can play too: giving First Defense a second life'
+date: 2026-12-24 13:00:00 +0900
+tags: ['godot', 'gdscript', 'game-dev', 'performance', 'pwa', 'mcp', 'claude-code']
+summary: 'I rebuilt all 21 characters of my old tower defense First Defense and cut the time to draw a crowded screen to about a fifth. It now installs on a phone and works offline, and an MCP server lets an AI play the real game. In a first test the AI held out until wave 14 and turned up two display bugs along the way.'
+topic: software-engineering
+stage: budding
+author: MartianLee
+shortTitle: 'First Defense and MCP'
+---
+
+## 1. What changed?
+
+First Defense is a tower defense game in which animal units protect a cabin in the woods from an army of mushrooms. Three units of a kind merge into a stronger one, and matching tags such as nature, guardian or poison switch on synergies. [You can play it in the browser](https://martianlee.github.io/godot-first-defense/).
+
+[![A battle on the grassland map. A squirrel, a monkey, a woodpecker and a moth attack mushrooms on the upper path; a spider, a tortoise knight, a hedgehog, a beaver and a mole stand below. The synergy list is on the left, the shop on the right.](/static/images/first-defense/battle.webp)](/static/images/first-defense/battle.webp)
+
+It was an old prototype with rough graphics and a few bugs. Together with Claude Code, I changed the following:
+
+- New models for all 15 units and 6 enemies, and a redesigned UI.
+- Bug fixes, including the one where dragging a unit moved the whole map.
+- Less rendering work in crowded waves and a smaller download.
+- Installation on a phone, like an app.
+- An MCP server that lets an AI play the game.
+
+The engine went from Godot 4.6 to 4.8. The code is on [GitHub](https://github.com/MartianLee/godot-first-defense).
+
+## 2. The characters are code
+
+The new models are not 3D files but GDScript. Round blobs, horns, leaves and eyes are combined into a single mesh, and all characters of a kind share it. Toon shading with an ink-like outline matches the look of the lobby artwork.
+
+[![A boss wave on the volcanic map. A large crowned mushroom walks along the lower path with other mushrooms while a bomb toad, a squirrel and a moth hold them off.](/static/images/first-defense/boss.webp)](/static/images/first-defense/boss.webp)
+
+## 3. Drawing 100 enemies for less
+
+I compared the versions with 100 enemies and 16 units on screen, using the same renderer as the web version (Compatibility) on a desktop.
+
+| Measure                      | Before the new graphics | After optimizing   |
+| ---------------------------- | ----------------------- | ------------------ |
+| Rendering one frame (median) | 8.3–11.2 ms             | 1.5–1.6 ms         |
+| Draw calls                   | about 2,170             | about 620          |
+| Triangles                    | about 3.45 million      | about 1.03 million |
+| Nodes                        | about 2,160             | about 1,100        |
+| Game data (`index.pck`)      | 68 MB                   | 28 MB              |
+
+Each version's rendering time was measured twice. Other programs were running at the same time, so the times are approximate; the other numbers barely moved.
+
+The biggest waste was the health bar. Every enemy had its own small screen (a SubViewport) with a progress bar drawn inside it. Now it is a single rectangle with a shader. Characters share their materials instead of copying them, and small parts use fewer triangles. The download shrank because unused 3D models and a duplicate Korean font are no longer part of the build.
+
+## 4. Installing it on a phone
+
+Godot's web export has a PWA option that adds a home screen icon, full-screen landscape and offline play. Two things needed attention:
+
+- **The game data is stored on the second start.** On the first visit the service worker is registered after the game has loaded, too late to store the big files. So the game has to be started once online after installing it before it opens offline.
+- **Switching to a new version reloads the page.** That would be bad in the middle of a run, so it only happens in the lobby.
+
+I checked the installation requirements and offline play in Chromium. On an iPhone, choose "Add to Home Screen" in Safari's share menu; on Android, choose "Install app" in Chrome's menu.
+
+## 5. What does an AI need to play?
+
+You could show it the screen and hand over the mouse, but in a real-time game the enemies walk past while the AI is thinking. So I gave the AI its own way into the game.
+
+```mermaid
+flowchart LR
+  A[AI assistant] <-->|MCP, stdio| B[Node.js server]
+  B <-->|local socket| C[AgentPlayer in the game]
+  C --> D[Shop, placement, waves]
+```
+
+- **Time stands still.** Between commands the game speed is 0. Time only passes during `advance_time`, which stops by itself when a wave is over or a relic has to be chosen.
+- **The situation comes as text.** Gold, shop, units, synergies, leading enemies and the coordinates of the path are returned as JSON. For each unit the game also works out how much of the path it can reach, so the AI sees at once whether a spot is good.
+- **Errors explain themselves.** "Not enough gold: it costs 10, you have 7" is something an AI can plan around.
+- **Records stay separate.** The AI has its own save file.
+
+## 6. Letting it play
+
+I gave Claude Code the tools and one run. It started with a squirrel and a monkey, which switched on the chain and beast synergies right away, and had all six synergies running by wave 6. The cabin was not hit once until wave 9, and the boss in wave 10 cost it 5 health. From wave 11 on, a simple script that buys and merges by fixed rules took over, and the cabin fell in wave 14.
+
+[![Wave 10 as played by the AI. Merged squirrels, a monkey and a woodpecker attack the boss and elite mushrooms on the upper path; a spider, a frog, a mole and a moss ball stand below.](/static/images/first-defense/ai-wave-10.webp)](/static/images/first-defense/ai-wave-10.webp)
+
+It also found bugs. Starting a wave the moment the preparation began made the enemy counter disappear, and in the AI's screenshots a half-faded panel covered the map. Both only showed up because it acted at a pace hardly any person would.
+
+To try it yourself, install Node.js 18+ and Godot 4.8+, clone the repository and register the MCP server:
+
+```bash
+claude mcp add --scope user first-defense -- node /path/to/godot-first-defense/mcp/server.mjs
+```
+
+Then say "Play First Defense and get as far as you can", and the game window opens. Can yours get past wave 14?
